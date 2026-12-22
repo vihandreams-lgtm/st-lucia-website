@@ -6,7 +6,7 @@ import {
 } from 'framer-motion';
 import {
   Trophy, Award, Search, ArrowRight, ArrowUpRight,
-  Phone, ChevronRight, Star, X, Calendar, CheckCircle2, GraduationCap
+  Phone, ChevronRight, Star, X, Calendar, CheckCircle2
 } from 'lucide-react';
 import { useSiteInfo } from '../lib/site';
 import { useContent } from '../lib/content';
@@ -21,7 +21,7 @@ const css = `
 @media (prefers-reduced-motion:reduce){.sl-dots{animation:none}}
 `;
 
-const img = (id, w = 1400) => `https://images.unsplash.com/${id}?q=80&w=${w}&auto=format&fit=crop`;
+const img = (id, w = 960) => cdn(`https://images.unsplash.com/${id}?q=80&w=${w}&auto=format&fit=crop`, w);
 const ease = [0.22, 1, 0.36, 1];
 const inView = (i = 0) => ({
   initial: { opacity: 0, y: 26 },
@@ -44,7 +44,7 @@ const samplePleYears = [
     chapterTag: 'Chapter Two · Official Sitting Centre',
     title: 'Our First Year Sitting UNEB at St. Lucia',
     story: 'In 2024, our pupils sat their Primary Leaving Examinations right here at St. Lucia for the very first time (UNEB Centre No. 670212). Out of 15 candidates, 14 achieved Division One—led by three scholars scoring 7 aggregates.',
-    photo: img('photo-1577896851231-70ef18881754', 1200),
+    photo: img('photo-1577896851231-70ef18881754', 900),
     totalCandidates: '15',
     firstGrades: '14',
     bestAggregate: '7',
@@ -73,7 +73,7 @@ const samplePleYears = [
     chapterTag: 'Chapter One · Where It All Began',
     title: 'The 2021 Pioneer Class That Opened the Way',
     story: 'Every school remembers its first P.7 class. In 2021, our pioneers sat their national exams and returned with 7 First Grades—with our best pioneer scoring 7 aggregates. They proved what children in Wabigalo can achieve.',
-    photo: img('photo-1509062522246-3755977927d7', 1200),
+    photo: img('photo-1509062522246-3755977927d7', 900),
     totalCandidates: '7+',
     firstGrades: '7',
     bestAggregate: '7',
@@ -157,16 +157,6 @@ const shortAgg = (txt) => String(txt || '').replace(/aggregates?/i, 'Agg.');
 
 const initialsOf = (name) =>
   String(name || '').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || 'SL';
-
-function Avatar({ pi, className = '' }) {
-  return (
-    <div className={`shrink-0 overflow-hidden bg-brand-orange text-white flex items-center justify-center ${className}`}>
-      {pi.photo
-        ? <img src={cdn(pi.photo, 200)} alt={pi.name} className="h-full w-full object-cover" />
-        : <span className="disp font-bold">{initialsOf(pi.name)}</span>}
-    </div>
-  );
-}
 
 function CountUp({ value }) {
   const str = String(value ?? '');
@@ -258,9 +248,9 @@ export default function Academics() {
     () => cPioneers.items.filter((p) => p.published !== false && p.name),
     [cPioneers.items]
   );
-  const featured = pioneersList.slice(0, 3);
 
   const [activeIdx, setActiveIdx] = useState(0);
+  const [paused, setPaused] = useState(false);
   const [yearInput, setYearInput] = useState('');
   const [yearMsg, setYearMsg] = useState('');
 
@@ -269,12 +259,16 @@ export default function Academics() {
   const [modalSearch, setModalSearch] = useState('');
   const [storyModal, setStoryModal] = useState(null);
 
-  const [pioneersOpen, setPioneersOpen] = useState(false);
-  const [pioneerSearch, setPioneerSearch] = useState('');
-  const [pioneerFilter, setPioneerFilter] = useState('all');
-
   const safeIdx = years.length ? activeIdx % years.length : 0;
   const activeCohort = years[safeIdx];
+
+  useEffect(() => {
+    if (reduce || years.length <= 1 || paused || sheetModalOpen || storyModal) return undefined;
+    const t = setInterval(() => {
+      setActiveIdx((i) => (i + 1) % years.length);
+    }, 6500);
+    return () => clearInterval(t);
+  }, [reduce, years.length, paused, sheetModalOpen, storyModal]);
 
   const handleYearSearch = (e) => {
     e.preventDefault();
@@ -296,12 +290,13 @@ export default function Academics() {
   };
 
   useEffect(() => {
-    const anyOpen = sheetModalOpen || storyModal || pioneersOpen;
+    const anyOpen = sheetModalOpen || storyModal;
     if (!anyOpen) return undefined;
     const onKey = (e) => {
-      if (e.key !== 'Escape') return;
-      if (storyModal) setStoryModal(null);
-      else { setSheetModalOpen(false); setPioneersOpen(false); }
+      if (e.key === 'Escape') {
+        setSheetModalOpen(false);
+        setStoryModal(null);
+      }
     };
     window.addEventListener('keydown', onKey);
     document.body.style.overflow = 'hidden';
@@ -309,7 +304,7 @@ export default function Academics() {
       window.removeEventListener('keydown', onKey);
       document.body.style.overflow = '';
     };
-  }, [sheetModalOpen, storyModal, pioneersOpen]);
+  }, [sheetModalOpen, storyModal]);
 
   const modalRows = useMemo(() => {
     if (!activeCohort) return [];
@@ -322,19 +317,6 @@ export default function Academics() {
       return `${r.name} ${r.aggregate} ${r.division}`.toLowerCase().includes(q);
     });
   }, [activeCohort, modalFilter, modalSearch]);
-
-  const cohorts = useMemo(
-    () => ['all', ...Array.from(new Set(pioneersList.map((p) => p.cohort).filter(Boolean)))],
-    [pioneersList]
-  );
-  const modalPioneers = useMemo(() => {
-    const q = pioneerSearch.trim().toLowerCase();
-    return pioneersList.filter((p) => {
-      if (pioneerFilter !== 'all' && p.cohort !== pioneerFilter) return false;
-      if (!q) return true;
-      return `${p.name} ${p.cohort} ${p.secondarySchool} ${p.olevelPerformance} ${p.aggregate}`.toLowerCase().includes(q);
-    });
-  }, [pioneersList, pioneerFilter, pioneerSearch]);
 
   const previewRows = activeCohort ? activeCohort.rows.slice(0, 6) : [];
 
@@ -386,7 +368,9 @@ export default function Academics() {
               <div className="absolute right-2 top-2 w-[85%] h-[90%] rounded-t-[999px] rounded-b-3xl border-2 border-brand-gold/80 translate-x-3 translate-y-3" aria-hidden="true" />
               <motion.div style={{ y: lift }} className="absolute right-2 top-2 w-[85%] h-[90%] rounded-t-[999px] rounded-b-3xl overflow-hidden shadow-2xl">
                 <Photo
-                  src={img('photo-1577896851231-70ef18881754', 1200)}
+                  loading="eager"
+                  fetchPriority="high"
+                  src={img('photo-1577896851231-70ef18881754', 900)}
                   alt={`${site.fullName} pupils`}
                   icon={Trophy}
                   className="w-full h-full object-cover"
@@ -397,13 +381,13 @@ export default function Academics() {
               <motion.div
                 animate={{ y: [0, -10, 0] }}
                 transition={{ repeat: Infinity, duration: 5, ease: 'easeInOut' }}
-                className="absolute left-0 bottom-6 bg-brand-cream text-brand-ink rounded-2xl shadow-2xl px-4 sm:px-5 py-3.5 sm:py-4 flex items-center gap-3 sm:gap-3.5 border border-brand-green/15 max-w-[calc(100%-0.5rem)]"
+                className="absolute left-0 bottom-6 bg-brand-cream text-brand-ink rounded-2xl shadow-2xl px-5 py-4 flex items-center gap-3.5 border border-brand-green/15"
               >
-                <span className="flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-xl bg-brand-orange text-white shrink-0">
-                  <Award size={22} />
+                <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-brand-orange text-white shrink-0">
+                  <Award size={24} />
                 </span>
-                <div className="min-w-0">
-                  <b className="disp block text-lg sm:text-xl text-brand-green leading-none">93% Div 1</b>
+                <div>
+                  <b className="disp block text-xl text-brand-green leading-none">93% Div 1</b>
                   <span className="text-xs font-semibold text-brand-muted">14 of 15 in 2024 · Best: Agg. 7</span>
                 </div>
               </motion.div>
@@ -411,8 +395,15 @@ export default function Academics() {
           </div>
         </section>
 
-        {/* 2. EXAM STAGE (no auto-rotation: pick a year yourself) */}
-        <section id="results-story" className="scroll-mt-24 py-16 lg:py-24 bg-brand-peach">
+        {/* 2. WARM PEACH EXAM STAGE */}
+        <section
+          id="results-story"
+          onMouseEnter={() => setPaused(true)}
+          onMouseLeave={() => setPaused(false)}
+          onFocus={() => setPaused(true)}
+          onBlur={() => setPaused(false)}
+          className="scroll-mt-24 py-16 lg:py-24 bg-brand-peach"
+        >
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
 
             <motion.div {...inView()} className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
@@ -484,23 +475,22 @@ export default function Academics() {
                   transition={{ duration: 0.45, ease }}
                   className="mt-8 grid lg:grid-cols-12 rounded-3xl overflow-hidden shadow-2xl shadow-brand-green/15 border border-brand-green/15"
                 >
-                  {/* LEFT: story panel */}
-                  <div className="lg:col-span-5 min-w-0 bg-brand-green text-white flex flex-col justify-between relative overflow-hidden">
+                  <div className="lg:col-span-5 bg-brand-green text-white flex flex-col justify-between relative overflow-hidden">
                     <div className="sl-dots pointer-events-none absolute inset-0 opacity-[0.10]" aria-hidden="true" />
                     <div className="relative h-52 overflow-hidden">
                       <Photo
-                        src={cdn(activeCohort.photo || img('photo-1577896851231-70ef18881754', 1200), 1200)}
+                        src={cdn(activeCohort.photo || img('photo-1577896851231-70ef18881754', 800), 800)}
                         alt={activeCohort.title}
                         icon={Award}
                         className="w-full h-full object-cover"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-brand-green via-brand-green/35 to-transparent" />
-                      <span className="absolute left-5 sm:left-6 bottom-3 inline-block max-w-[calc(100%-2.5rem)] rounded-full bg-brand-orange px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-white shadow">
+                      <span className="absolute left-6 bottom-3 inline-block rounded-full bg-brand-orange px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-white shadow">
                         {activeCohort.chapterTag || `${activeCohort.year} Cohort`}
                       </span>
                     </div>
 
-                    <div className="relative p-6 sm:p-8 flex-1 flex flex-col justify-between">
+                    <div className="relative p-7 sm:p-8 flex-1 flex flex-col justify-between">
                       <div>
                         <h3 className="disp text-2xl sm:text-3xl font-semibold leading-tight">
                           {activeCohort.title}
@@ -510,7 +500,7 @@ export default function Academics() {
                         </p>
                       </div>
 
-                      <div className="mt-7 pt-6 border-t border-white/15 grid grid-cols-3 gap-2 sm:gap-3 text-center">
+                      <div className="mt-7 pt-6 border-t border-white/15 grid grid-cols-3 gap-3 text-center">
                         <div className="rounded-2xl bg-white/10 p-3">
                           <span className="disp block text-2xl sm:text-3xl font-bold text-white tabular-nums"><CountUp value={activeCohort.total} /></span>
                           <span className="text-xs text-emerald-100">Sat</span>
@@ -527,21 +517,20 @@ export default function Academics() {
                     </div>
                   </div>
 
-                  {/* RIGHT: honor roll or milestones */}
-                  <div className="lg:col-span-7 min-w-0 p-5 sm:p-10 flex flex-col justify-between bg-brand-cream">
+                  <div className="lg:col-span-7 p-7 sm:p-10 flex flex-col justify-between bg-brand-cream">
                     {activeCohort.rows.length > 0 ? (
                       <>
                         <div>
                           <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-brand-green/15">
-                            <div className="min-w-0">
+                            <div>
                               <span className="text-xs font-bold uppercase tracking-[0.18em] text-brand-orange">
-                                UNEB Centre No. {site.unebCentre}
+                                UNEB Sitting Centre No. {site.unebCentre}
                               </span>
                               <h4 className="disp text-2xl sm:text-3xl font-semibold text-brand-green">
                                 {activeCohort.year} P.L.E. Honor Roll
                               </h4>
                             </div>
-                            <span className="rounded-full bg-brand-green text-white px-3.5 py-1 text-xs font-bold whitespace-nowrap">
+                            <span className="rounded-full bg-brand-green text-white px-3.5 py-1 text-xs font-bold">
                               {activeCohort.div1}/{activeCohort.total} Div 1
                             </span>
                           </div>
@@ -554,19 +543,19 @@ export default function Academics() {
                                 whileInView={{ opacity: 1, x: 0 }}
                                 viewport={{ once: true }}
                                 transition={{ duration: 0.45, delay: idx * 0.06, ease }}
-                                className="group py-3 flex items-center justify-between gap-3 hover:bg-brand-mint/60 transition-colors"
+                                className="group py-3.5 px-2 -mx-2 rounded-xl flex items-center justify-between gap-4 hover:bg-brand-mint/60 transition-colors"
                               >
-                                <div className="flex items-center gap-3 min-w-0">
-                                  <span className="disp flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-full bg-brand-orange text-white font-bold text-sm group-hover:scale-110 transition-transform">
+                                <div className="flex items-center gap-3.5 min-w-0">
+                                  <span className="disp flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-orange text-white font-bold text-sm group-hover:scale-110 transition-transform">
                                     {idx + 1}
                                   </span>
                                   <div className="min-w-0">
-                                    <b className="disp block text-[0.95rem] sm:text-lg font-semibold leading-snug text-brand-ink group-hover:text-brand-green transition-colors break-words">{st.name}</b>
+                                    <b className="disp block text-base sm:text-lg font-semibold text-brand-ink truncate group-hover:text-brand-green transition-colors">{st.name}</b>
                                     <span className="text-xs text-brand-muted">{activeCohort.year} P.L.E. · {st.division}</span>
                                   </div>
                                 </div>
-                                <span className="rounded-full bg-brand-gold/30 border border-brand-gold px-2.5 sm:px-3.5 py-1 text-xs sm:text-sm font-bold text-brand-ink whitespace-nowrap shrink-0">
-                                  {st.aggregate} <span className="hidden sm:inline">Aggregates</span><span className="sm:hidden">Agg.</span>
+                                <span className="rounded-full bg-brand-gold/30 border border-brand-gold px-3.5 py-1 text-xs sm:text-sm font-bold text-brand-ink whitespace-nowrap shrink-0">
+                                  {st.aggregate} Aggregates
                                 </span>
                               </motion.li>
                             ))}
@@ -579,7 +568,7 @@ export default function Academics() {
                           </span>
                           <button
                             onClick={() => setSheetModalOpen(true)}
-                            className="inline-flex w-full sm:w-auto justify-center items-center gap-2 rounded-full bg-brand-green hover:bg-brand-darkGreen text-white px-6 py-3 text-sm sm:text-base font-bold shadow-md transition-all hover:-translate-y-0.5"
+                            className="inline-flex items-center gap-2 rounded-full bg-brand-green hover:bg-brand-darkGreen text-white px-6 py-3 text-sm sm:text-base font-bold shadow-md transition-all hover:-translate-y-0.5"
                           >
                             View full {activeCohort.year} list ({activeCohort.rows.length}) <ArrowUpRight size={17} />
                           </button>
@@ -603,14 +592,14 @@ export default function Academics() {
                                 whileInView={{ opacity: 1, x: 0 }}
                                 viewport={{ once: true }}
                                 transition={{ duration: 0.5, delay: idx * 0.08, ease }}
-                                className="flex items-start gap-3 sm:gap-4 rounded-2xl bg-brand-mint p-3.5 sm:p-4 border border-brand-green/15 hover:border-brand-orange/40 hover:shadow-md transition-all"
+                                className="flex items-start gap-4 rounded-2xl bg-brand-mint p-4 border border-brand-green/15 hover:border-brand-orange/40 hover:shadow-md transition-all"
                               >
                                 <span className="disp shrink-0 rounded-xl bg-brand-green text-white px-3 py-1.5 text-sm font-bold">
                                   {yr}
                                 </span>
-                                <div className="min-w-0">
+                                <div>
                                   <b className="disp text-base sm:text-lg text-brand-ink flex items-center gap-1.5">
-                                    {title} <CheckCircle2 size={15} className="text-brand-orange shrink-0" />
+                                    {title} <CheckCircle2 size={15} className="text-brand-orange" />
                                   </b>
                                   <p className="text-sm text-brand-muted leading-snug mt-0.5">{desc}</p>
                                 </div>
@@ -623,7 +612,7 @@ export default function Academics() {
                           <span className="text-sm font-medium text-brand-muted">7 First Grades · Best Pioneer: 7 Aggregates</span>
                           <button
                             onClick={() => setSheetModalOpen(true)}
-                            className="inline-flex w-full sm:w-auto justify-center items-center gap-2 rounded-full bg-brand-orange hover:bg-brand-darkOrange text-white px-6 py-3 text-sm font-bold shadow-md transition-all hover:-translate-y-0.5"
+                            className="inline-flex items-center gap-2 rounded-full bg-brand-orange hover:bg-brand-darkOrange text-white px-6 py-3 text-sm font-bold shadow-md transition-all hover:-translate-y-0.5"
                           >
                             View {activeCohort.year} Summary <ArrowUpRight size={16} />
                           </button>
@@ -637,7 +626,7 @@ export default function Academics() {
           </div>
         </section>
 
-        {/* 3. PIONEERS: three at a glance + full-list pop-up */}
+        {/* 3. WHERE OUR FORMER PUPILS ARE NOW */}
         <div className="bg-brand-peach leading-none"><Wave /></div>
         <section
           id="pioneers-story"
@@ -664,75 +653,77 @@ export default function Academics() {
               </div>
             </div>
 
-            <div className="mt-10 grid gap-4 md:grid-cols-3">
-              {featured.map((pi, i) => (
-                <motion.article
-                  key={pi.id || pi.name + i}
-                  initial={reduce ? false : { opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, margin: '-30px' }}
-                  transition={{ duration: 0.55, delay: i * 0.1, ease }}
-                  className="group relative flex flex-col rounded-3xl bg-brand-cream text-brand-ink p-6 shadow-xl border border-white/20 transition-transform duration-300 hover:-translate-y-1.5"
-                >
-                  <span className="absolute top-0 inset-x-7 h-1 rounded-b-full bg-brand-orange" aria-hidden="true" />
-                  <div className="flex items-center gap-4">
-                    <Avatar pi={pi} className="h-14 w-14 rounded-2xl text-lg shadow-md group-hover:scale-105 transition-transform" />
-                    <div className="min-w-0">
-                      <b className="disp block text-lg sm:text-xl font-semibold text-brand-green leading-snug break-words">{pi.name}</b>
-                      <span className="text-xs font-semibold text-brand-muted">{pi.cohort}</span>
-                    </div>
-                  </div>
+            <motion.div {...inView(1)} className="mt-10 overflow-hidden rounded-3xl bg-brand-cream text-brand-ink shadow-2xl border border-white/20">
+              <div className="hidden md:grid md:grid-cols-12 gap-4 bg-brand-darkGreen text-white px-7 py-4 text-xs font-bold uppercase tracking-[0.16em]">
+                <span className="col-span-4">Former Pupil & Year</span>
+                <span className="col-span-2">P.L.E. Score</span>
+                <span className="col-span-3">Secondary School</span>
+                <span className="col-span-2">O-Level Result</span>
+                <span className="col-span-1 text-right">Story</span>
+              </div>
 
-                  <div className="mt-5 flex items-center justify-between rounded-2xl border border-brand-gold/60 bg-brand-gold/25 px-4 py-3">
-                    <span className="text-xs font-bold uppercase tracking-wider text-brand-muted">P.L.E. score</span>
-                    <b className="disp text-xl text-brand-ink">{shortAgg(pi.aggregate)}</b>
-                  </div>
-
-                  <div className="mt-5 space-y-4 text-sm">
-                    <div className="flex gap-3">
-                      <GraduationCap size={18} className="mt-0.5 shrink-0 text-brand-orange" />
-                      <div>
-                        <span className="block text-xs font-bold uppercase tracking-wider text-brand-muted">Secondary school</span>
-                        <b className="text-base text-brand-ink">{pi.secondarySchool || 'Partner Secondary School'}</b>
-                      </div>
-                    </div>
-                    <div className="flex gap-3">
-                      <Award size={18} className="mt-0.5 shrink-0 text-brand-orange" />
-                      <div>
-                        <span className="block text-xs font-bold uppercase tracking-wider text-brand-muted">O-Level result</span>
-                        <b className="text-base text-brand-green">{pi.olevelPerformance || 'In Progress'}</b>
-                      </div>
-                    </div>
-                  </div>
-
-                  <button
-                    onClick={() => setStoryModal(pi)}
-                    className="mt-6 inline-flex items-center justify-center gap-1.5 rounded-full border border-brand-orange/40 py-2.5 text-sm font-bold text-brand-orange hover:bg-brand-orange hover:text-white transition-colors"
+              <ul className="divide-y divide-brand-green/15">
+                {pioneersList.map((pi, i) => (
+                  <motion.li
+                    key={pi.id || pi.name + i}
+                    initial={reduce ? false : { opacity: 0, y: 16 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, margin: '-30px' }}
+                    transition={{ duration: 0.45, delay: i * 0.07, ease }}
+                    className="group grid grid-cols-1 md:grid-cols-12 items-center gap-3 md:gap-4 px-6 md:px-7 py-4 hover:bg-brand-mint/80 transition-all"
                   >
-                    Read story <ArrowUpRight size={15} />
-                  </button>
-                </motion.article>
-              ))}
-            </div>
+                    <div className="md:col-span-4 flex items-center gap-3.5 min-w-0">
+                      <div className="h-11 w-11 shrink-0 rounded-full overflow-hidden bg-brand-orange text-white flex items-center justify-center shadow-sm group-hover:scale-110 transition-transform">
+                        {pi.photo
+                          ? <img src={cdn(pi.photo, 200)} alt={pi.name} loading="lazy" decoding="async" className="h-full w-full object-cover" />
+                          : <span className="disp text-sm font-bold">{initialsOf(pi.name)}</span>}
+                      </div>
+                      <div className="min-w-0">
+                        <b className="disp block text-base sm:text-lg font-semibold text-brand-green truncate group-hover:text-brand-orange transition-colors">{pi.name}</b>
+                        <span className="text-xs font-semibold text-brand-muted">{pi.cohort}</span>
+                      </div>
+                    </div>
 
-            {pioneersList.length > 3 && (
-              <motion.div {...inView()} className="mt-8 flex flex-col sm:flex-row items-center justify-between gap-4 rounded-3xl border border-white/20 bg-white/10 px-6 py-5 backdrop-blur">
-                <p className="text-sm sm:text-base text-emerald-50/95 text-center sm:text-left">
-                  Showing 3 of {pioneersList.length} pioneers and former pupils
-                </p>
-                <button
-                  onClick={() => { setPioneerFilter('all'); setPioneerSearch(''); setPioneersOpen(true); }}
-                  className="inline-flex w-full sm:w-auto justify-center items-center gap-2 rounded-full bg-brand-orange hover:bg-brand-darkOrange text-white px-7 py-3.5 text-sm sm:text-base font-bold shadow-lg transition-all hover:-translate-y-0.5"
-                >
-                  View full list ({pioneersList.length}) <ArrowUpRight size={17} />
-                </button>
-              </motion.div>
-            )}
+                    <div className="md:col-span-2 flex items-center justify-between md:block">
+                      <span className="text-xs font-bold uppercase text-brand-muted md:hidden">P.L.E. Score:</span>
+                      <span className="inline-block whitespace-nowrap rounded-full bg-brand-gold/30 border border-brand-gold px-3 py-1 text-xs sm:text-sm font-bold text-brand-ink">
+                        {shortAgg(pi.aggregate)}
+                      </span>
+                    </div>
+
+                    <div className="md:col-span-3 flex items-center justify-between md:block">
+                      <span className="text-xs font-bold uppercase text-brand-muted md:hidden">Secondary School:</span>
+                      <span className="text-sm sm:text-base font-semibold text-brand-ink">
+                        {pi.secondarySchool || 'Partner Secondary School'}
+                      </span>
+                    </div>
+
+                    <div className="md:col-span-2 flex items-center justify-between md:block">
+                      <span className="text-xs font-bold uppercase text-brand-muted md:hidden">O-Level Result:</span>
+                      <span className="text-sm font-semibold text-brand-green">
+                        {pi.olevelPerformance || 'In Progress'}
+                      </span>
+                    </div>
+
+                    <div className="md:col-span-1 flex justify-end">
+                      <button
+                        onClick={() => setStoryModal(pi)}
+                        aria-label={`Read ${pi.name}'s story`}
+                        className="inline-flex items-center gap-1 rounded-full bg-brand-peach group-hover:bg-brand-orange text-brand-orange group-hover:text-white px-3.5 py-1.5 text-xs font-bold transition-colors"
+                      >
+                        Read <ArrowUpRight size={13} />
+                      </button>
+                    </div>
+                  </motion.li>
+                ))}
+              </ul>
+            </motion.div>
           </div>
         </section>
 
-        {/* 4. ATMOSPHERIC PHOTO CTA */}
-        <section className="relative py-24 lg:py-32 text-white bg-fixed bg-cover bg-center px-4" style={{ backgroundImage: `url(${img('photo-1427504494785-3a9ca7044f45', 1800)})` }}>
+        {/* 4. ATMOSPHERIC PHOTO CTA (Lazy-loaded, zero bg-fixed scroll lag) */}
+        <section className="relative py-24 lg:py-32 text-white px-4 overflow-hidden bg-brand-darkGreen">
+          <img src={img('photo-1427504494785-3a9ca7044f45', 1200)} alt="" loading="lazy" decoding="async" aria-hidden="true" className="absolute inset-0 w-full h-full object-cover" />
           <div className="absolute inset-0 bg-brand-darkGreen/80" />
           <motion.div {...inView()} className="relative max-w-4xl mx-auto text-center">
             <span className="inline-block rounded-full bg-brand-orange px-4 py-1.5 text-xs font-bold uppercase tracking-[0.18em] text-white mb-5">
@@ -756,7 +747,7 @@ export default function Academics() {
         </section>
       </div>
 
-      {/* POP-UP 1: FULL P.L.E. RESULTS LIST */}
+      {/* POP-UP MODAL 1: FULL P.L.E. RESULTS LIST */}
       <AnimatePresence>
         {sheetModalOpen && activeCohort && (
           <motion.div
@@ -767,7 +758,7 @@ export default function Academics() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setSheetModalOpen(false)}
-            className="fixed inset-0 z-[70] flex items-center justify-center bg-black/75 p-3 backdrop-blur-sm sm:p-6"
+            className="fixed inset-0 z-[70] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm sm:p-6"
           >
             <motion.div
               initial={{ scale: 0.94, opacity: 0, y: 18 }}
@@ -777,7 +768,7 @@ export default function Academics() {
               onClick={(e) => e.stopPropagation()}
               className="flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl bg-brand-cream shadow-2xl"
             >
-              <div className="flex items-center justify-between gap-4 bg-brand-green px-5 sm:px-6 py-5 text-white">
+              <div className="flex items-center justify-between gap-4 bg-brand-green px-6 py-5 text-white">
                 <div>
                   <span className="text-xs font-bold uppercase tracking-[0.18em] text-brand-gold">
                     UNEB Centre No. {site.unebCentre}
@@ -789,7 +780,7 @@ export default function Academics() {
                 <button
                   onClick={() => setSheetModalOpen(false)}
                   aria-label="Close window"
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/15 text-white hover:bg-brand-orange transition-colors"
+                  className="flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-white hover:bg-brand-orange transition-colors"
                 >
                   <X size={20} />
                 </button>
@@ -797,7 +788,7 @@ export default function Academics() {
 
               {activeCohort.rows.length > 0 ? (
                 <>
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-brand-green/10 bg-brand-peach px-5 sm:px-6 py-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-brand-green/10 bg-brand-peach px-6 py-4">
                     <div className="inline-flex rounded-full bg-white border border-brand-green/15 p-1">
                       {[
                         ['all', `All (${activeCohort.rows.length})`],
@@ -807,7 +798,7 @@ export default function Academics() {
                         <button
                           key={k}
                           onClick={() => setModalFilter(k)}
-                          className={`rounded-full px-3 sm:px-4 py-1.5 text-xs sm:text-sm font-bold transition-colors ${modalFilter === k ? 'bg-brand-orange text-white' : 'text-brand-ink hover:text-brand-green'}`}
+                          className={`rounded-full px-4 py-1.5 text-xs sm:text-sm font-bold transition-colors ${modalFilter === k ? 'bg-brand-orange text-white' : 'text-brand-ink hover:text-brand-green'}`}
                         >
                           {lbl}
                         </button>
@@ -824,7 +815,7 @@ export default function Academics() {
                     </label>
                   </div>
 
-                  <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 bg-white">
+                  <div className="flex-1 overflow-y-auto px-6 py-4 bg-white">
                     {modalRows.length === 0 ? (
                       <p className="py-10 text-center text-base text-brand-muted">No pupils match that search.</p>
                     ) : (
@@ -832,19 +823,19 @@ export default function Academics() {
                         {modalRows.map((r, idx) => {
                           const isTop = Number(r.aggregate) <= 7;
                           return (
-                            <li key={`${r.name}-${idx}`} className={`flex items-center justify-between gap-3 py-3.5 px-2 sm:px-3 rounded-xl text-base ${isTop ? 'bg-brand-peach/45' : ''}`}>
-                              <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-                                <span className="w-6 sm:w-7 text-sm font-bold text-brand-muted tabular-nums">{String(idx + 1).padStart(2, '0')}</span>
-                                <span className="font-semibold text-brand-ink flex items-center gap-2 min-w-0 break-words leading-snug">
+                            <li key={`${r.name}-${idx}`} className={`flex items-center justify-between gap-4 py-3.5 px-3 rounded-xl text-base ${isTop ? 'bg-brand-peach/45' : ''}`}>
+                              <div className="flex items-center gap-3 min-w-0">
+                                <span className="w-7 text-sm font-bold text-brand-muted tabular-nums">{String(idx + 1).padStart(2, '0')}</span>
+                                <span className="font-semibold text-brand-ink truncate flex items-center gap-2">
                                   {isTop && <Star size={15} className="text-brand-orange fill-brand-orange shrink-0" />}
                                   {r.name}
                                 </span>
                               </div>
-                              <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-                                <span className={`rounded-full px-2.5 sm:px-3.5 py-1 text-xs sm:text-sm font-bold whitespace-nowrap ${isTop ? 'bg-brand-orange text-white' : 'bg-brand-mint text-brand-green'}`}>
+                              <div className="flex items-center gap-2.5 shrink-0">
+                                <span className={`rounded-full px-3.5 py-1 text-xs sm:text-sm font-bold ${isTop ? 'bg-brand-orange text-white' : 'bg-brand-mint text-brand-green'}`}>
                                   {r.aggregate} Agg.
                                 </span>
-                                <span className="hidden sm:inline rounded-full bg-brand-cream px-3 py-1 text-sm font-bold text-brand-ink">
+                                <span className="rounded-full bg-brand-cream px-3 py-1 text-xs sm:text-sm font-bold text-brand-ink">
                                   {r.division}
                                 </span>
                               </div>
@@ -871,115 +862,7 @@ export default function Academics() {
         )}
       </AnimatePresence>
 
-      {/* POP-UP 2: ALL PIONEERS */}
-      <AnimatePresence>
-        {pioneersOpen && (
-          <motion.div
-            role="dialog"
-            aria-modal="true"
-            aria-label="All pioneers and former pupils"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setPioneersOpen(false)}
-            className="fixed inset-0 z-[70] flex items-center justify-center bg-black/75 p-3 backdrop-blur-sm sm:p-6"
-          >
-            <motion.div
-              initial={{ scale: 0.94, opacity: 0, y: 18 }}
-              animate={{ scale: 1, opacity: 1, y: 0 }}
-              exit={{ scale: 0.96, opacity: 0 }}
-              transition={{ duration: 0.3, ease }}
-              onClick={(e) => e.stopPropagation()}
-              className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl bg-brand-cream shadow-2xl"
-            >
-              <div className="flex items-center justify-between gap-4 bg-brand-green px-5 sm:px-6 py-5 text-white">
-                <div>
-                  <span className="text-xs font-bold uppercase tracking-[0.18em] text-brand-gold">
-                    {pioneersList.length} former pupils
-                  </span>
-                  <h3 className="disp text-2xl sm:text-3xl font-semibold">Pioneers & Placements</h3>
-                </div>
-                <button
-                  onClick={() => setPioneersOpen(false)}
-                  aria-label="Close window"
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/15 text-white hover:bg-brand-orange transition-colors"
-                >
-                  <X size={20} />
-                </button>
-              </div>
-
-              <div className="space-y-3 border-b border-brand-green/10 bg-brand-peach px-5 sm:px-6 py-4">
-                {cohorts.length > 2 && (
-                  <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                    {cohorts.map((c) => (
-                      <button
-                        key={c}
-                        onClick={() => setPioneerFilter(c)}
-                        className={`shrink-0 rounded-full px-4 py-1.5 text-xs sm:text-sm font-bold transition-colors ${pioneerFilter === c ? 'bg-brand-orange text-white' : 'bg-white border border-brand-green/15 text-brand-ink hover:border-brand-orange'}`}
-                      >
-                        {c === 'all' ? `All (${pioneersList.length})` : c}
-                      </button>
-                    ))}
-                  </div>
-                )}
-                <label className="relative block">
-                  <Search size={15} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-brand-muted" />
-                  <input
-                    value={pioneerSearch}
-                    onChange={(e) => setPioneerSearch(e.target.value)}
-                    placeholder="Search name, school or result..."
-                    className="w-full rounded-full border border-brand-green/15 bg-white py-2.5 pl-9 pr-4 text-sm outline-none focus:border-brand-orange"
-                  />
-                </label>
-              </div>
-
-              <div className="flex-1 overflow-y-auto bg-white px-4 sm:px-6 py-2">
-                {modalPioneers.length === 0 ? (
-                  <p className="py-10 text-center text-base text-brand-muted">No one matches that search.</p>
-                ) : (
-                  <ul className="divide-y divide-brand-green/10">
-                    {modalPioneers.map((pi, i) => (
-                      <li key={pi.id || pi.name + i} className="py-4 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
-                        <div className="flex items-center gap-3 sm:w-[38%] min-w-0">
-                          <Avatar pi={pi} className="h-12 w-12 rounded-full text-sm" />
-                          <div className="min-w-0">
-                            <b className="disp block text-base sm:text-lg font-semibold text-brand-green leading-snug break-words">{pi.name}</b>
-                            <span className="text-xs font-semibold text-brand-muted">{pi.cohort}</span>
-                          </div>
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm sm:flex-1 min-w-0">
-                          <span className="rounded-full bg-brand-gold/30 border border-brand-gold px-3 py-1 text-xs sm:text-sm font-bold text-brand-ink whitespace-nowrap">
-                            {shortAgg(pi.aggregate)}
-                          </span>
-                          <span className="flex items-center gap-1.5 font-semibold text-brand-ink">
-                            <GraduationCap size={15} className="text-brand-orange shrink-0" />
-                            {pi.secondarySchool || 'Partner Secondary School'}
-                          </span>
-                          <span className="flex items-center gap-1.5 font-semibold text-brand-green">
-                            <Award size={15} className="text-brand-orange shrink-0" />
-                            {pi.olevelPerformance || 'In Progress'}
-                          </span>
-                        </div>
-
-                        <button
-                          onClick={() => setStoryModal(pi)}
-                          aria-label={`Read ${pi.name}'s story`}
-                          className="self-start sm:self-center inline-flex shrink-0 items-center gap-1 rounded-full bg-brand-peach hover:bg-brand-orange text-brand-orange hover:text-white px-3.5 py-1.5 text-xs font-bold transition-colors"
-                        >
-                          Read <ArrowUpRight size={13} />
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* POP-UP 3: PIONEER STORY (stacks above the list) */}
+      {/* POP-UP MODAL 2: PIONEER STORY */}
       <AnimatePresence>
         {storyModal && (
           <motion.div
@@ -990,7 +873,7 @@ export default function Academics() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setStoryModal(null)}
-            className="fixed inset-0 z-[80] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+            className="fixed inset-0 z-[70] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
           >
             <motion.article
               initial={{ scale: 0.94, opacity: 0, y: 18 }}
@@ -998,11 +881,11 @@ export default function Academics() {
               exit={{ scale: 0.96, opacity: 0 }}
               transition={{ duration: 0.3, ease }}
               onClick={(e) => e.stopPropagation()}
-              className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl bg-brand-cream shadow-2xl"
+              className="relative w-full max-w-lg overflow-hidden rounded-3xl bg-brand-cream shadow-2xl"
             >
               {storyModal.photo ? (
                 <div className="relative h-64 bg-brand-green overflow-hidden">
-                  <img src={cdn(storyModal.photo, 900)} alt={storyModal.name} className="w-full h-full object-cover object-top" />
+                  <img src={cdn(storyModal.photo, 700)} alt={storyModal.name} decoding="async" className="w-full h-full object-cover object-top" />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent" />
                   <div className="absolute bottom-4 left-6 right-6 text-white">
                     <span className="inline-block rounded-full bg-brand-gold text-brand-ink px-3 py-0.5 text-xs font-bold">
@@ -1012,22 +895,24 @@ export default function Academics() {
                   </div>
                 </div>
               ) : (
-                <div className="bg-brand-green px-6 sm:px-7 py-6 pr-14 text-white flex items-center gap-4">
-                  <Avatar pi={storyModal} className="h-16 w-16 rounded-2xl text-xl shadow-md" />
-                  <div className="min-w-0">
+                <div className="bg-brand-green px-7 py-6 text-white flex items-center gap-4">
+                  <div className="h-16 w-16 shrink-0 rounded-2xl bg-brand-orange text-white flex items-center justify-center shadow-md">
+                    <span className="disp text-xl font-bold">{initialsOf(storyModal.name)}</span>
+                  </div>
+                  <div>
                     <span className="inline-block rounded-full bg-brand-gold text-brand-ink px-3 py-0.5 text-xs font-bold">
                       {storyModal.cohort}
                     </span>
-                    <h3 className="disp mt-1 text-2xl font-semibold text-white leading-snug">{storyModal.name}</h3>
+                    <h3 className="disp mt-1 text-2xl font-semibold text-white">{storyModal.name}</h3>
                   </div>
                 </div>
               )}
 
-              <div className="p-6 sm:p-8">
+              <div className="p-7 sm:p-8">
                 <div className="space-y-3 rounded-2xl bg-brand-mint p-4 text-sm sm:text-base border border-brand-green/15">
                   <div className="flex justify-between gap-3">
                     <span className="text-brand-muted">P.L.E. Score:</span>
-                    <b className="text-brand-orange text-right">{shortAgg(storyModal.aggregate)}</b>
+                    <b className="text-brand-orange">{shortAgg(storyModal.aggregate)}</b>
                   </div>
                   <div className="flex justify-between gap-3 border-t border-brand-green/15 pt-2.5">
                     <span className="text-brand-muted">Secondary School:</span>

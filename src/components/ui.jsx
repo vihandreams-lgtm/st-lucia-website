@@ -6,7 +6,6 @@ import { Image as ImageIcon } from 'lucide-react';
 
 const ease = [0.22, 1, 0.36, 1];
 
-// Small numbered label with a hairline that draws itself.
 export function Eyebrow({ n, children, light, on }) {
   return (
     <div className={`flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.22em] ${light ? 'text-brand-gold' : 'text-brand-orange'}`}>
@@ -17,7 +16,6 @@ export function Eyebrow({ n, children, light, on }) {
   );
 }
 
-// Text rises out of a mask, line by line
 export function Reveal({ children, delay = 0 }) {
   return (
     <span className="block overflow-hidden pb-1">
@@ -26,7 +24,6 @@ export function Reveal({ children, delay = 0 }) {
   );
 }
 
-// Curved edge between a light section and a green one
 export function Wave({ flip, fillClass = 'fill-brand-green' }) {
   return (
     <svg viewBox="0 0 1440 60" preserveAspectRatio="none" className={`block h-8 w-full md:h-14 ${flip ? 'rotate-180' : ''}`} aria-hidden="true">
@@ -35,7 +32,6 @@ export function Wave({ flip, fillClass = 'fill-brand-green' }) {
   );
 }
 
-// Card that tilts toward the cursor
 export function Tilt({ children, className, strength = 5 }) {
   const reduce = useReducedMotion();
   const x = useMotionValue(0), y = useMotionValue(0);
@@ -45,15 +41,13 @@ export function Tilt({ children, className, strength = 5 }) {
   return <motion.div onMouseMove={reduce ? undefined : move} onMouseLeave={() => { x.set(0); y.set(0); }} style={reduce ? undefined : { rotateX: rx, rotateY: ry, transformPerspective: 900 }} className={className}>{children}</motion.div>;
 }
 
-// Every photo goes through this so a missing photo never leaves a broken icon.
-export function Photo({ src, alt = '', icon: Icon = ImageIcon, className = '', style, ...rest }) {
+export function Photo({ src, alt = '', icon: Icon = ImageIcon, className = '', style, loading = 'lazy', ...rest }) {
   const [bad, setBad] = useState(false);
   useEffect(() => { setBad(false); }, [src]);
   if (!src || bad) return <div role="img" aria-label={alt} className={`flex items-center justify-center bg-brand-green ${className}`}><Icon className="h-10 w-10 text-white/70" /></div>;
-  return <motion.img src={src} alt={alt} loading="lazy" decoding="async" onError={() => setBad(true)} style={style} className={className} {...rest} />;
+  return <motion.img src={src} alt={alt} loading={loading} decoding="async" onError={() => setBad(true)} style={style} className={className} {...rest} />;
 }
 
-// Sets the browser-tab title and the search-engine description for a page.
 export function usePageMeta(title, description) {
   useEffect(() => {
     if (title) document.title = title;

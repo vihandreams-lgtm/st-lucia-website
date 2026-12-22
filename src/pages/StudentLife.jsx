@@ -130,7 +130,7 @@ export default function StudentLife() {
     id: f.id || `feature-${idx}`,
     title: f.title,
     icon: featureIcons[idx % featureIcons.length],
-    photos: [f.photo1, f.photo2].filter(Boolean).map((src) => ({ src: cdn(src, 1600), alt: f.title })),
+    photos: [f.photo1, f.photo2].filter(Boolean).map((src) => ({ src: cdn(src, 1000), alt: f.title })),
     text: f.text,
     tags: parseTags(f.tags),
   }));
@@ -139,7 +139,7 @@ export default function StudentLife() {
     id: c.id || `card-${idx}`,
     title: c.title,
     icon: cardIcons[idx % cardIcons.length],
-    photo: c.photo ? cdn(c.photo, 1000) : '',
+    photo: c.photo ? cdn(c.photo, 650) : '',
     alt: c.title,
     text: c.text,
     tags: parseTags(c.tags),
@@ -147,22 +147,21 @@ export default function StudentLife() {
 
   const uniform = {
     official: {
-      photos: [p.uniformOfficialPhoto1, p.uniformOfficialPhoto2].filter(Boolean).map((src) => ({ src: cdn(src, 1200), alt: 'Official school uniform' })),
+      photos: [p.uniformOfficialPhoto1, p.uniformOfficialPhoto2].filter(Boolean).map((src) => ({ src: cdn(src, 800), alt: 'Official school uniform' })),
       text: p.uniformOfficialText,
     },
     sportswear: {
       boys: {
-        photos: [p.uniformBoysPhoto1, p.uniformBoysPhoto2].filter(Boolean).map((src) => ({ src: cdn(src, 1200), alt: 'Boys sportswear' })),
+        photos: [p.uniformBoysPhoto1, p.uniformBoysPhoto2].filter(Boolean).map((src) => ({ src: cdn(src, 800), alt: 'Boys sportswear' })),
         text: p.uniformBoysText,
       },
       girls: {
-        photos: [p.uniformGirlsPhoto1, p.uniformGirlsPhoto2].filter(Boolean).map((src) => ({ src: cdn(src, 1200), alt: 'Girls sportswear' })),
+        photos: [p.uniformGirlsPhoto1, p.uniformGirlsPhoto2].filter(Boolean).map((src) => ({ src: cdn(src, 800), alt: 'Girls sportswear' })),
         text: p.uniformGirlsText,
       },
     },
   };
 
-  // Highlights shown in the moving orange marquee ribbon
   const ribbonHighlights = [
     ...features.map((f) => f.title),
     'Swimming @ Vine Gardens (50m away)',
@@ -199,8 +198,8 @@ export default function StudentLife() {
   }, [box]);
 
   const [kit, setKit] = useState('boys');
-  const heroImg1 = features[0]?.photos[0]?.src || cdn(p.uniformOfficialPhoto1, 1200);
-  const heroImg2 = features[1]?.photos[0]?.src || cdn(p.uniformBoysPhoto1, 1200);
+  const heroImg1 = cdn(features[0]?.photos[0]?.src || p.uniformOfficialPhoto1, 800);
+  const heroImg2 = cdn(features[1]?.photos[0]?.src || p.uniformBoysPhoto1, 560);
 
   return (
     <MotionConfig reducedMotion="user">
@@ -236,10 +235,10 @@ export default function StudentLife() {
 
             <div className="relative h-[380px] sm:h-[460px] lg:col-span-6">
               <motion.div style={{ y: y1 }} className="absolute right-0 top-0 h-[78%] w-[68%] rotate-2 overflow-hidden rounded-3xl shadow-2xl border-4 border-white/25">
-                <Photo src={heroImg1} alt={p.heroTag1 || 'Student life'} icon={Trophy} className="h-full w-full object-cover" />
+                <Photo loading="eager" fetchPriority="high" src={heroImg1} alt={p.heroTag1 || 'Student life'} icon={Trophy} className="h-full w-full object-cover" />
               </motion.div>
               <motion.div style={{ y: y2 }} className="absolute bottom-0 left-0 h-[52%] w-[48%] -rotate-6 rounded-2xl bg-brand-orange p-2 pb-6 shadow-2xl">
-                <Photo src={heroImg2} alt={p.heroTag2 || 'Student activities'} icon={Palette} className="h-full w-full rounded-xl object-cover" />
+                <Photo loading="eager" src={heroImg2} alt={p.heroTag2 || 'Student activities'} icon={Palette} className="h-full w-full rounded-xl object-cover" />
               </motion.div>
               {p.heroTag1 && <motion.span animate={{ y: [0, -10, 0] }} transition={{ repeat: Infinity, duration: 5, ease: 'easeInOut' }} className="absolute left-2 top-10 rounded-full bg-brand-gold text-brand-ink px-4 py-2 text-xs font-bold shadow-xl">{p.heroTag1}</motion.span>}
               {p.heroTag2 && <motion.span animate={{ y: [0, 10, 0] }} transition={{ repeat: Infinity, duration: 6, ease: 'easeInOut' }} className="absolute bottom-24 right-2 rounded-full bg-white text-brand-green px-4 py-2 text-xs font-bold shadow-xl">{p.heroTag2}</motion.span>}
@@ -247,7 +246,7 @@ export default function StudentLife() {
           </div>
         </section>
 
-        {/* MOVING ORANGE HIGHLIGHT RIBBON (Previews everything on this page!) */}
+        {/* MOVING ORANGE HIGHLIGHT RIBBON */}
         <div className="sl-marquee-wrap overflow-hidden bg-brand-orange py-4 text-white shadow-inner" aria-label="Student life highlights">
           <div className="sl-track flex w-max whitespace-nowrap">
             {[0, 1].map((dup) => (
@@ -369,7 +368,7 @@ export default function StudentLife() {
         {box && (
           <motion.div role="dialog" aria-modal="true" aria-label={box.title || 'Photo viewer'} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setBox(null)} className="fixed inset-0 z-[70] flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm">
             <motion.figure initial={{ scale: 0.92, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }} transition={{ duration: 0.3, ease }} onClick={(e) => e.stopPropagation()} className="w-full max-w-5xl">
-              <img key={box.pics[box.i].src} src={box.pics[box.i].src} alt={box.pics[box.i].alt} className="sl-in max-h-[72vh] w-full rounded-2xl object-contain mx-auto shadow-2xl" />
+              <img key={box.pics[box.i].src} src={box.pics[box.i].src} alt={box.pics[box.i].alt} decoding="async" className="sl-in max-h-[72vh] w-full rounded-2xl object-contain mx-auto shadow-2xl" />
               {box.title && <figcaption className="mt-5 text-center text-white"><b className="disp text-2xl font-semibold">{box.title}</b><p className="mx-auto mt-1 max-w-xl text-base text-white/80">{box.text}</p></figcaption>}
             </motion.figure>
             <button aria-label="Close photo" onClick={() => setBox(null)} className="absolute right-5 top-5 flex h-11 w-11 items-center justify-center rounded-full bg-white text-brand-green hover:bg-brand-orange hover:text-white shadow-xl transition-colors"><X size={20} /></button>

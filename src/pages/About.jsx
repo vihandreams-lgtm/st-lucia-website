@@ -17,24 +17,20 @@ import { Eyebrow, Reveal, usePageMeta } from '../components/ui';
 const css = `
 .sl{font-family:'Plus Jakarta Sans',system-ui,sans-serif}
 .sl .disp{font-family:'Fraunces',Georgia,serif;letter-spacing:-0.025em}
-.sl a:focus-visible,.sl button:focus-visible{outline:2px solid #FBBF24;outline-offset:3px}
 @keyframes sl-fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @keyframes sl-dots{from{background-position:0 0}to{background-position:52px 52px}}
-@keyframes sl-breathe{0%,100%{transform:scale(1.04)}50%{transform:scale(1.13)}}
 @keyframes sl-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
 @keyframes sl-wave{to{transform:translateX(-50%)}}
 .sl-dots{background-image:radial-gradient(rgba(255,255,255,.9) 1.2px,transparent 1.2px);background-size:26px 26px;animation:sl-dots 6s linear infinite}
-.sl-breathe{animation:sl-breathe 18s ease-in-out infinite}
 .sl-float{animation:sl-float 7s ease-in-out infinite}
 .sl-wave{animation:sl-wave 24s linear infinite}
 .sl-sheen{position:relative;overflow:hidden}
 .sl-sheen::after{content:'';position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.35) 50%,transparent 70%);transform:translateX(-120%);transition:transform .8s}
 .sl-sheen:hover::after{transform:translateX(120%)}
-@media (prefers-reduced-motion:reduce){.sl-dots,.sl-breathe,.sl-float,.sl-wave{animation:none}}
+@media (prefers-reduced-motion:reduce){.sl-dots,.sl-float,.sl-wave{animation:none}}
 `;
 
-// Demo photos (Unsplash). Swap any id for your own Cloudinary image later.
-const img = (id, w = 1200) => `https://images.unsplash.com/${id}?q=80&w=${w}&auto=format&fit=crop`;
+const img = (id, w = 960) => cdn(`https://images.unsplash.com/${id}?q=80&w=${w}&auto=format&fit=crop`, w);
 const hide = (e) => { e.currentTarget.style.visibility = 'hidden'; };
 
 const initialsOf = (name) =>
@@ -73,8 +69,7 @@ const ease = [0.22, 1, 0.36, 1];
 const inView = () => ({});
 const slide = () => ({});
 
-// Drifting wave divider (same idea as the homepage curve). `top` flips it to sit at a section's top edge.
-function Wave({ className = 'text-[#FAF7F2]', top }) {
+function WaveDivider({ className = 'text-[#FAF7F2]', top }) {
   return (
     <div className={`pointer-events-none absolute inset-x-0 ${top ? 'top-0 rotate-180' : 'bottom-0'} h-10 sm:h-16 overflow-hidden ${className}`} aria-hidden="true">
       <svg viewBox="0 0 2880 80" preserveAspectRatio="none" className="sl-wave h-full w-[200%] block" fill="currentColor">
@@ -84,13 +79,12 @@ function Wave({ className = 'text-[#FAF7F2]', top }) {
   );
 }
 
-// Full-bleed photo that parallaxes with scroll and slowly "breathes"
-function BgPhoto({ src, progress, strength = 8 }) {
+function BgPhoto({ src, progress, strength = 8, eager = false }) {
   const reduce = useReducedMotion();
   const y = useTransform(progress, [0, 1], reduce ? ['0%', '0%'] : [`-${strength}%`, `${strength}%`]);
   return (
     <motion.div style={{ y }} className="absolute -inset-y-[12%] inset-x-0" aria-hidden="true">
-      <img src={src} alt="" loading="lazy" onError={hide} className="sl-breathe w-full h-full object-cover" />
+      <img src={src} alt="" loading={eager ? 'eager' : 'lazy'} decoding="async" onError={hide} className="w-full h-full object-cover scale-105" />
     </motion.div>
   );
 }
@@ -109,7 +103,7 @@ function ParallaxImg({ src, alt, className }) {
       transition={{ duration: 1.05, ease }}
       className={`overflow-hidden bg-brand-green/10 ${className}`}
     >
-      <motion.img src={src} alt={alt} onError={hide} style={{ y, scale: 1.16 }} className="w-full h-full object-cover" />
+      <motion.img src={src} alt={alt} loading="lazy" decoding="async" onError={hide} style={{ y, scale: 1.16 }} className="w-full h-full object-cover" />
     </motion.div>
   );
 }
@@ -153,11 +147,9 @@ export default function About() {
     return () => io.disconnect();
   }, []);
 
-  const reduce = useReducedMotion();
   const { scrollYProgress } = useScroll();
   const bar = useSpring(scrollYProgress, { stiffness: 120, damping: 30 });
 
-  // Per-section scroll progress drives the "breathing" photos
   const heroRef = useRef(null), bandRef = useRef(null), valRef = useRef(null), ctaRef = useRef(null), visRef = useRef(null);
   const sp = (target) => useScroll({ target, offset: ['start end', 'end start'] }).scrollYProgress;
   const heroP = useScroll({ target: heroRef, offset: ['start start', 'end start'] }).scrollYProgress;
@@ -173,9 +165,9 @@ export default function About() {
       <motion.div style={{ scaleX: bar }} className="fixed top-0 inset-x-0 h-[3px] origin-left bg-brand-orange z-[60]" aria-hidden="true" />
       <div className="sl bg-[#FAF7F2] text-[#112118] overflow-x-clip">
 
-        {/* 1. HERO: photo background, lighter green */}
+        {/* 1. HERO */}
         <section ref={heroRef} onMouseMove={onMove} className="relative bg-brand-green text-white pt-28 sm:pt-32 lg:pt-36 pb-28 lg:pb-36 overflow-hidden">
-          <BgPhoto src={img(P.hero, 1800)} progress={heroP} strength={6} />
+          <BgPhoto src={img(P.hero, 1200)} progress={heroP} strength={6} eager />
           <div className="absolute inset-0 bg-gradient-to-br from-brand-green/90 via-brand-green/70 to-brand-green/40" aria-hidden="true" />
           <motion.div style={{ background: spot }} className="absolute inset-0 pointer-events-none" aria-hidden="true" />
           <div className="sl-float absolute right-[8%] top-28 w-14 h-14 sm:w-16 sm:h-16 rounded-full border border-brand-gold/60" aria-hidden="true" />
@@ -220,19 +212,19 @@ export default function About() {
               </ul>
             </motion.div>
           </motion.div>
-          <Wave />
+          <WaveDivider />
         </section>
 
-        {/* 01 BACKGROUND & HISTORY with photo collage */}
+        {/* 01 BACKGROUND & HISTORY */}
         <section className="py-16 lg:py-28 bg-[#FAF7F2]">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-12 gap-14 lg:gap-16 items-center">
             <div className="lg:col-span-5 relative pb-8 sm:pb-0">
               <motion.div initial={{ scaleY: 0 }} whileInView={{ scaleY: 1 }} viewport={{ once: true }} transition={{ duration: 1, delay: 0.35, ease }} className="absolute -left-3 top-6 bottom-[-12px] w-1.5 origin-top bg-brand-orange rounded-full" aria-hidden="true" />
-              <ParallaxImg src={cdn(p.welcomePhoto, 1400)} alt={`Pupils at ${site.fullName}`} className="relative h-[360px] sm:h-[420px] lg:h-[500px] shadow-xl" />
+              <ParallaxImg src={cdn(p.welcomePhoto, 800)} alt={`Pupils at ${site.fullName}`} className="relative h-[360px] sm:h-[420px] lg:h-[500px] shadow-xl" />
               <div className="sl-float absolute -top-5 -right-2 sm:-right-5 grid place-items-center h-24 w-24 rounded-full bg-brand-gold text-[#112118] shadow-xl text-center leading-tight">
                 <span><b className="disp block text-xl">Est.</b><b className="disp block text-2xl">{site.foundedYear || '2013'}</b></span>
               </div>
-              <img src={img(P.story2, 600)} alt="" loading="lazy" onError={hide} className="sl-float hidden sm:block absolute -bottom-8 -right-5 w-36 lg:w-48 aspect-square object-cover rounded-2xl border-4 border-[#FAF7F2] shadow-xl" />
+              <img src={img(P.story2, 480)} alt="" loading="lazy" decoding="async" onError={hide} className="sl-float hidden sm:block absolute -bottom-8 -right-5 w-36 lg:w-48 aspect-square object-cover rounded-2xl border-4 border-[#FAF7F2] shadow-xl" />
             </div>
 
             <motion.div {...inView(1)} className="lg:col-span-7">
@@ -260,7 +252,7 @@ export default function About() {
           </div>
         </section>
 
-        {/* 02 MISSION | 03 VISION (vision sits on a photo) */}
+        {/* 02 MISSION | 03 VISION */}
         <section ref={visRef} className="grid md:grid-cols-2">
           <motion.article {...slide(-1)} className="bg-[#FAF7F2] p-8 sm:p-14 lg:p-20 flex flex-col justify-between">
             <div>
@@ -278,7 +270,7 @@ export default function About() {
           </motion.article>
 
           <motion.article {...slide(1)} className="relative bg-brand-green text-white p-8 sm:p-14 lg:p-20 overflow-hidden flex flex-col justify-between">
-            <BgPhoto src={img(P.vision, 1200)} progress={visP} strength={6} />
+            <BgPhoto src={img(P.vision, 900)} progress={visP} strength={6} />
             <div className="absolute inset-0 bg-gradient-to-br from-brand-green/85 to-brand-green/60" aria-hidden="true" />
             <div className="relative">
               <Eyebrow n="03" light>Our Vision</Eyebrow>
@@ -292,11 +284,11 @@ export default function About() {
           </motion.article>
         </section>
 
-        {/* 04 MOTTO: full-bleed photo band (same look as the homepage) */}
+        {/* 04 MOTTO */}
         <section ref={bandRef} className="relative bg-brand-green text-white py-24 sm:py-32 lg:py-40 overflow-hidden">
-          <BgPhoto src={img(P.band, 1800)} progress={bandP} strength={10} />
+          <BgPhoto src={img(P.band, 1200)} progress={bandP} strength={10} />
           <div className="absolute inset-0 bg-brand-green/70" aria-hidden="true" />
-          <Wave />
+          <WaveDivider />
           <motion.div className="relative text-center max-w-4xl mx-auto px-5 sm:px-6">
             <div className="flex justify-center"><Eyebrow n="04" light>Our Guiding Motto</Eyebrow></div>
             <p className="disp mt-6 text-5xl sm:text-6xl md:text-7xl font-semibold italic leading-[1.05]" aria-label={site.motto}>
@@ -318,7 +310,7 @@ export default function About() {
           </motion.div>
         </section>
 
-        {/* 05 SEVEN COMMITMENTS: sticky text + photo that changes with each objective */}
+        {/* 05 SEVEN COMMITMENTS */}
         <section className="py-16 lg:py-28 bg-[#FAF7F2]">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-12 gap-10 lg:gap-16 items-start">
             <div className="lg:col-span-5 lg:sticky lg:top-28">
@@ -339,7 +331,7 @@ export default function About() {
 
               <div className="relative mt-6 hidden lg:block aspect-[16/10] rounded-2xl overflow-hidden bg-brand-green/10 shadow-xl">
                 <AnimatePresence mode="wait">
-                  <motion.img key={activeObj} src={img(schoolObjectives[activeObj].photo, 900)} alt={schoolObjectives[activeObj].title} onError={hide}
+                  <motion.img key={activeObj} src={img(schoolObjectives[activeObj].photo, 750)} alt={schoolObjectives[activeObj].title} loading="lazy" decoding="async" onError={hide}
                     initial={{ opacity: 0, scale: 1.08 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.6, ease }}
                     className="absolute inset-0 w-full h-full object-cover" />
                 </AnimatePresence>
@@ -355,7 +347,7 @@ export default function About() {
                     <div className="col-span-10">
                       <h3 className={`disp text-xl sm:text-2xl font-semibold transition-colors ${isCurrent ? 'text-brand-green' : 'text-[#112118]'}`}>{obj.title}</h3>
                       <p className="mt-2.5 text-base sm:text-lg text-[#4A5D52] leading-relaxed">{obj.text}</p>
-                      <img src={img(obj.photo, 700)} alt="" loading="lazy" onError={hide} className="lg:hidden mt-4 w-full aspect-[16/9] object-cover rounded-xl" />
+                      <img src={img(obj.photo, 600)} alt="" loading="lazy" decoding="async" onError={hide} className="lg:hidden mt-4 w-full aspect-[16/9] object-cover rounded-xl" />
                     </div>
                   </motion.li>
                 );
@@ -364,13 +356,13 @@ export default function About() {
           </div>
         </section>
 
-        {/* 06 CORE VALUES (photo-backed, softer green) */}
+        {/* 06 CORE VALUES */}
         {values.length > 0 && (
           <section ref={valRef} className="relative bg-brand-green text-white py-20 lg:py-28 overflow-hidden">
-            <BgPhoto src={img(P.values, 1600)} progress={valP} strength={8} />
+            <BgPhoto src={img(P.values, 1100)} progress={valP} strength={8} />
             <div className="absolute inset-0 bg-brand-green/80" aria-hidden="true" />
-            <Wave top />
-            <Wave />
+            <WaveDivider top />
+            <WaveDivider />
             <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
               <Eyebrow n="06" light>Our Core Values</Eyebrow>
               <h2 className="disp mt-4 text-3xl md:text-4xl font-semibold max-w-xl leading-tight">The values we live by at {site.fullName}</h2>
@@ -391,7 +383,7 @@ export default function About() {
           </section>
         )}
 
-        {/* 07 LIFE SKILLS (static, stacks cleanly on phones) */}
+        {/* 07 LIFE SKILLS */}
         <section className="py-14 lg:py-24 bg-[#FAF7F2]">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
             <Eyebrow n="07">Life Skills</Eyebrow>
@@ -430,7 +422,7 @@ export default function About() {
                     <div className="flex items-center gap-5">
                       <div className="w-24 h-32 sm:w-28 sm:h-36 shrink-0 rounded-t-full rounded-b-xl overflow-hidden bg-brand-green flex items-center justify-center shadow-lg">
                         {ld.photo
-                          ? <img src={cdn(ld.photo, 700)} alt={`${ld.name}, ${ld.role}`} className="w-full h-full object-cover object-top" />
+                          ? <img src={cdn(ld.photo, 500)} alt={`${ld.name}, ${ld.role}`} loading="lazy" decoding="async" className="w-full h-full object-cover object-top" />
                           : <span className="disp text-3xl font-semibold text-brand-gold">{ld.initials}</span>}
                       </div>
                       <figcaption>
@@ -447,7 +439,7 @@ export default function About() {
           </section>
         )}
 
-        {/* 09 TEACHERS: all teams visible, no slideshow */}
+        {/* 09 TEACHERS */}
         {teachers.length > 0 && (
           <section className="py-16 lg:py-28 bg-[#FAF7F2]">
             <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -462,7 +454,7 @@ export default function About() {
                     <article key={`${item.tab}-${idx}`} className="group flex flex-col overflow-hidden rounded-3xl bg-white border border-brand-green/10 shadow-lg shadow-brand-green/10 transition-all duration-300 hover:-translate-y-1.5 hover:shadow-2xl md:last:odd:col-span-2 lg:last:odd:col-span-1">
                       <div className="relative h-48 sm:h-52 overflow-hidden bg-brand-green">
                         {item.photo
-                          ? <img src={cdn(item.photo, 1000)} alt={`${item.tab} teachers at ${site.fullName}`} loading="lazy" onError={hide} className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
+                          ? <img src={cdn(item.photo, 700)} alt={`${item.tab} teachers at ${site.fullName}`} loading="lazy" decoding="async" onError={hide} className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
                           : <Icon size={64} className="absolute inset-0 m-auto text-white/20" aria-hidden="true" />}
                         <div className="absolute inset-0 bg-gradient-to-t from-brand-green/90 via-brand-green/15 to-transparent" aria-hidden="true" />
                         <span className="disp absolute right-4 top-2 text-5xl font-semibold text-white/30" aria-hidden="true">0{idx + 1}</span>
@@ -493,11 +485,11 @@ export default function About() {
           </section>
         )}
 
-        {/* CTA on a photo */}
+        {/* CTA */}
         <section ref={ctaRef} className="relative bg-brand-green text-white overflow-hidden">
-          <BgPhoto src={img(P.cta, 1600)} progress={ctaP} strength={8} />
+          <BgPhoto src={img(P.cta, 1100)} progress={ctaP} strength={8} />
           <div className="absolute inset-0 bg-gradient-to-r from-brand-green/90 via-brand-green/75 to-brand-green/50" aria-hidden="true" />
-          <Wave top />
+          <WaveDivider top />
           <motion.div {...inView()} className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-24 lg:py-32 flex flex-col md:flex-row md:items-center md:justify-between gap-8">
             <div>
               <h2 className="disp text-3xl md:text-5xl font-semibold leading-tight max-w-xl">{p.ctaTitle}</h2>

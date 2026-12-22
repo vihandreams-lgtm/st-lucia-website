@@ -16,7 +16,6 @@ import { cdn } from '../lib/cloudinary';
 import { Eyebrow, Photo, Tilt, Wave, usePageMeta } from '../components/ui';
 
 const css = `
-@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
 .sl{font-family:'Plus Jakarta Sans',system-ui,sans-serif}
 .sl .disp{font-family:'Fraunces',Georgia,serif;letter-spacing:-0.02em}
 @keyframes sl-marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
@@ -26,11 +25,11 @@ const css = `
 @media (prefers-reduced-motion:reduce){.sl-track,.sl-dots{animation:none}}
 `;
 
-const imgFallback = (id, w = 1400) => `https://images.unsplash.com/${id}?q=80&w=${w}&auto=format&fit=crop`;
+const imgFallback = (id, w = 960) => `https://images.unsplash.com/${id}?q=80&w=${w}&auto=format&fit=crop`;
 const safeSpacePhoto = (src) =>
   !src || src.includes('photo-1523050854058-8df90110c9f1')
-    ? imgFallback('photo-1588072432836-e10032774350', 1200)
-    : cdn(src, 1200);
+    ? imgFallback('photo-1588072432836-e10032774350', 800)
+    : cdn(src, 800);
 
 const pillarIcons = [Trophy, ShieldCheck, Heart];
 const pillarLinks = [
@@ -147,7 +146,6 @@ export default function Home() {
   const sink = useTransform(scrollY, [0, 600], [0, reduce ? 0 : 50]);
   const dotsShift = useTransform(scrollY, [0, 2200], [0, reduce ? 0 : -140]);
 
-  // Interactive cursor spotlight on Hero
   const hx = useMotionValue(400), hy = useMotionValue(240);
   const heroSpot = useMotionTemplate`radial-gradient(500px circle at ${hx}px ${hy}px, rgba(251,191,36,0.24), transparent 65%)`;
   const onHeroMove = (e) => {
@@ -183,7 +181,7 @@ export default function Home() {
       <style>{css}</style>
       <div className="sl bg-brand-cream text-brand-ink overflow-x-clip">
 
-        {/* 1. HERO WITH MOUSE SPOTLIGHT & FAST SCROLL-REACTIVE DOTS */}
+        {/* 1. HERO */}
         <section onMouseMove={onHeroMove} className="relative pt-36 lg:pt-40 pb-20 lg:pb-28 text-white bg-brand-green overflow-hidden">
           <motion.div style={{ y: dotsShift }} className="sl-dots pointer-events-none absolute -inset-y-24 inset-x-0 opacity-[0.17]" aria-hidden="true" />
           <motion.div style={{ background: heroSpot }} className="pointer-events-none absolute inset-0" aria-hidden="true" />
@@ -232,10 +230,10 @@ export default function Home() {
             <div className="lg:col-span-6 relative h-[500px] sm:h-[600px]">
               <div className="absolute right-2 top-2 w-[80%] h-[88%] rounded-t-[999px] rounded-b-3xl border-2 border-brand-gold/75 translate-x-4 translate-y-4" aria-hidden="true" />
               <motion.div style={{ y: lift }} className="absolute right-2 top-2 w-[80%] h-[88%] rounded-t-[999px] rounded-b-3xl overflow-hidden shadow-2xl">
-                <Photo src={cdn(p.heroMainPhoto, 1400)} alt={`${site.fullName} pupils`} className="w-full h-full object-cover" />
+                <Photo loading="eager" fetchPriority="high" src={cdn(p.heroMainPhoto, 960)} alt={`${site.fullName} pupils`} className="w-full h-full object-cover" />
               </motion.div>
               <motion.div style={{ y: sink }} className="absolute left-0 bottom-6 w-[44%] aspect-square -rotate-6 bg-white p-2.5 pb-8 rounded-xl shadow-2xl">
-                <Photo src={cdn(p.heroSmallPhoto, 800)} alt={`${site.fullName} learners`} className="w-full h-full object-cover rounded-md" />
+                <Photo loading="eager" src={cdn(p.heroSmallPhoto, 560)} alt={`${site.fullName} learners`} className="w-full h-full object-cover rounded-md" />
               </motion.div>
               <div className="absolute right-0 bottom-4 w-36 h-36 rounded-full bg-white flex items-center justify-center shadow-xl">
                 <svg viewBox="0 0 200 200" className="absolute inset-0 animate-[spin_18s_linear_infinite] motion-reduce:animate-none" aria-hidden="true">
@@ -376,8 +374,9 @@ export default function Home() {
           </div>
         </section>
 
-        {/* 5. FULL-BLEED PARALLAX BAND */}
-        <section className="relative h-[66vh] min-h-[400px] flex items-center justify-center bg-fixed bg-cover bg-center" style={{ backgroundImage: `url(${cdn(p.bandPhoto, 2070)})` }}>
+        {/* 5. FULL-BLEED PHOTO BAND (Lazy-loaded, zero bg-fixed scroll lag on phones) */}
+        <section className="relative h-[66vh] min-h-[400px] flex items-center justify-center overflow-hidden bg-brand-darkGreen">
+          <img src={cdn(p.bandPhoto, 1280)} alt="" loading="lazy" decoding="async" aria-hidden="true" className="absolute inset-0 w-full h-full object-cover" />
           <div className="absolute inset-0 bg-brand-darkGreen/70" />
           <div className="relative max-w-4xl mx-auto px-6 text-center">
             <AliveText
@@ -388,7 +387,7 @@ export default function Home() {
           </div>
         </section>
 
-        {/* 6. THREE PILLARS — EACH LINKS TO A KEY SCHOOL PAGE */}
+        {/* 6. THREE PILLARS */}
         <div className="bg-brand-cream leading-none"><Wave /></div>
         {pillars.length > 0 && (
           <section className="relative pt-8 pb-20 lg:pb-28 bg-brand-green text-white overflow-hidden">
@@ -435,7 +434,7 @@ export default function Home() {
             <motion.figure {...inView()} className="flex flex-col sm:flex-row items-center gap-8 sm:gap-12 rounded-3xl bg-brand-cream border border-brand-green/10 p-7 sm:p-10 shadow-sm">
               <div className="relative w-52 sm:w-64 shrink-0">
                 <div className="absolute inset-0 translate-x-3 translate-y-3 rounded-t-full rounded-b-2xl bg-brand-orange" aria-hidden="true" />
-                <Photo src={cdn(p.directorPhoto, 800)} alt={`${site.directorName}, Director`} className="relative w-full aspect-[4/5] object-cover object-top rounded-t-full rounded-b-2xl shadow-lg" />
+                <Photo src={cdn(p.directorPhoto, 640)} alt={`${site.directorName}, Director`} className="relative w-full aspect-[4/5] object-cover object-top rounded-t-full rounded-b-2xl shadow-lg" />
               </div>
               <div className="text-center sm:text-left">
                 <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-brand-orange">{p.directorHeading}</span>
@@ -507,11 +506,9 @@ export default function Home() {
           </div>
         </section>
 
-        {/* 9. TINTED PHOTO CLOSING CTA */}
-        <section
-          className="relative text-white px-4 py-24 lg:py-32 bg-fixed bg-cover bg-center overflow-hidden"
-          style={{ backgroundImage: `url(${cdn(p.bandPhoto, 1800)})` }}
-        >
+        {/* 9. TINTED PHOTO CLOSING CTA (Lazy-loaded, zero bg-fixed scroll lag) */}
+        <section className="relative text-white px-4 py-24 lg:py-32 overflow-hidden bg-brand-darkGreen">
+          <img src={cdn(p.bandPhoto, 1280)} alt="" loading="lazy" decoding="async" aria-hidden="true" className="absolute inset-0 w-full h-full object-cover" />
           <div className="absolute inset-0 bg-gradient-to-r from-brand-green/90 via-brand-green/80 to-brand-darkGreen/85" aria-hidden="true" />
           <div className="sl-dots pointer-events-none absolute inset-0 opacity-[0.12]" aria-hidden="true" />
           <motion.div {...inView()} className="relative max-w-4xl mx-auto text-center">

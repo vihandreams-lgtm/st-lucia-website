@@ -21,7 +21,7 @@ const css = `
 @media (prefers-reduced-motion:reduce){.sl-dots{animation:none}}
 `;
 
-const img = (id, w = 1200) => `https://images.unsplash.com/${id}?q=80&w=${w}&auto=format&fit=crop`;
+const img = (id, w = 960) => cdn(`https://images.unsplash.com/${id}?q=80&w=${w}&auto=format&fit=crop`, w);
 const ease = [0.22, 1, 0.36, 1];
 
 // Sample gallery albums shown until real photos are uploaded in Admin Studio (/admin/c/gallery)
@@ -33,7 +33,7 @@ const sampleGallery = [
     date: '2024',
     location: 'Magala ‘A’ Cell, Wabigalo',
     caption: 'Bright green-and-orange classrooms welcoming eager Nursery and Primary learners every single morning.',
-    image: img('photo-1588072432836-e10032774350', 1400),
+    image: img('photo-1588072432836-e10032774350', 1000),
     featured: true,
     published: true,
   },
@@ -44,7 +44,7 @@ const sampleGallery = [
     date: '2024',
     location: 'Educational Field Trip',
     caption: 'Curiosity comes alive when our pupils step beyond the classroom to explore science, nature, and heritage first-hand.',
-    image: img('photo-1503676260728-1c00da094a0b', 1200),
+    image: img('photo-1503676260728-1c00da094a0b', 900),
     featured: false,
     published: true,
   },
@@ -55,7 +55,7 @@ const sampleGallery = [
     date: '2024',
     location: 'Partner Hospital & Campus',
     caption: 'Warm hospital outreach visits, medical checkups, and guidance sessions alongside Montana Medical Chambers.',
-    image: img('photo-1577896851231-70ef18881754', 1200),
+    image: img('photo-1577896851231-70ef18881754', 900),
     featured: false,
     published: true,
   },
@@ -66,7 +66,7 @@ const sampleGallery = [
     date: '2025',
     location: 'School Grounds',
     caption: 'Smiles of victory as our trophy-winning football and netball teams celebrate with the Director and Headteacher.',
-    image: img('photo-1763639700456-e243b444c974', 1400),
+    image: img('photo-1763639700456-e243b444c974', 1000),
     featured: true,
     published: true,
   },
@@ -77,7 +77,7 @@ const sampleGallery = [
     date: '2024',
     location: 'Vine Gardens (50m away)',
     caption: 'Confidence, fitness, and pure joy during our supervised swimming gala and weekly life-skill lessons.',
-    image: img('photo-1588075592446-265fd1e6e76f', 1200),
+    image: img('photo-1588075592446-265fd1e6e76f', 900),
     featured: false,
     published: true,
   },
@@ -88,7 +88,7 @@ const sampleGallery = [
     date: '2024',
     location: 'Primary Section',
     caption: 'Pupils sharing ideas, asking bold questions, and encouraging one another during lively group discussions.',
-    image: img('photo-1509062522246-3755977927d7', 1200),
+    image: img('photo-1509062522246-3755977927d7', 900),
     featured: false,
     published: true,
   },
@@ -99,7 +99,7 @@ const sampleGallery = [
     date: '2024',
     location: 'School Assembly',
     caption: 'Young leaders stepping forward with pride to serve their fellow pupils and uphold school values.',
-    image: img('photo-1581726690015-c9861fa5057f', 1200),
+    image: img('photo-1581726690015-c9861fa5057f', 900),
     featured: false,
     published: true,
   },
@@ -110,7 +110,7 @@ const sampleGallery = [
     date: '2024',
     location: 'Assembly Grounds',
     caption: 'Colourful cultural rhythms, soaring voices, and drama showcases celebrating every child’s creative gift.',
-    image: img('photo-1588075592405-d3d4f0846961', 1200),
+    image: img('photo-1588075592405-d3d4f0846961', 900),
     featured: false,
     published: true,
   },
@@ -276,8 +276,8 @@ export default function Gallery() {
     };
   }, [lightboxIdx, filtered.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const heroPic1 = liveItems[0]?.image || img('photo-1588072432836-e10032774350', 1200);
-  const heroPic2 = liveItems[1]?.image || img('photo-1503676260728-1c00da094a0b', 900);
+  const heroPic1 = liveItems[0]?.image || img('photo-1588072432836-e10032774350', 860);
+  const heroPic2 = liveItems[1]?.image || img('photo-1503676260728-1c00da094a0b', 560);
 
   return (
     <MotionConfig reducedMotion="user">
@@ -325,10 +325,10 @@ export default function Gallery() {
 
             <div className="lg:col-span-6 relative h-[360px] sm:h-[440px]">
               <motion.div style={{ y: lift }} className="absolute right-0 top-0 h-[78%] w-[72%] rotate-2 overflow-hidden rounded-3xl shadow-2xl border-4 border-white/25">
-                <Photo src={cdn(heroPic1, 1200)} alt="St. Lucia campus" icon={Camera} className="w-full h-full object-cover" />
+                <Photo loading="eager" fetchPriority="high" src={cdn(heroPic1, 860)} alt="St. Lucia campus" icon={Camera} className="w-full h-full object-cover" />
               </motion.div>
               <motion.div style={{ y: sink }} className="absolute bottom-2 left-0 h-[52%] w-[52%] -rotate-6 rounded-2xl bg-brand-orange p-2 pb-6 shadow-2xl">
-                <Photo src={cdn(heroPic2, 800)} alt="St. Lucia study tour" icon={Camera} className="w-full h-full rounded-xl object-cover" />
+                <Photo loading="eager" src={cdn(heroPic2, 560)} alt="St. Lucia study tour" icon={Camera} className="w-full h-full rounded-xl object-cover" />
               </motion.div>
             </div>
           </div>
@@ -413,7 +413,7 @@ export default function Gallery() {
                       className="absolute inset-0"
                     >
                       <Photo
-                        src={cdn(slideItem.image, 1600)}
+                        src={cdn(slideItem.image, 1100)}
                         alt={slideItem.imageAlt || slideItem.title}
                         icon={Camera}
                         className="w-full h-full object-cover"
@@ -509,7 +509,7 @@ export default function Gallery() {
           </div>
         </section>
 
-        {/* 3. GAP-FREE SMART PHOTO WALL (ZERO EMPTY HOLES ON ANY ROW!) */}
+        {/* 3. GAP-FREE SMART PHOTO WALL */}
         <div className="bg-[#D8EDE0] leading-none"><Wave fillClass="fill-brand-darkGreen" /></div>
         <section
           id="photo-wall"
@@ -561,7 +561,6 @@ export default function Gallery() {
                         isFullRowBanner ? 'grid lg:grid-cols-12' : 'flex flex-col'
                       }`}
                     >
-                      {/* Clean Unobstructed Photograph — Zero Text Overlaid */}
                       <button
                         type="button"
                         onClick={() => setLightboxIdx(idx)}
@@ -575,14 +574,13 @@ export default function Gallery() {
                         }`}
                       >
                         <Photo
-                          src={cdn(item.image, isWide ? 1400 : 900)}
+                          src={cdn(item.image, isWide ? 1000 : 650)}
                           alt={item.imageAlt || item.title}
                           icon={Camera}
                           className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-700"
                         />
                       </button>
 
-                      {/* Solid Emerald Caption Panel */}
                       <div className={`p-6 sm:p-7 flex-1 flex flex-col justify-between text-white ${isFullRowBanner ? 'lg:col-span-5 lg:p-9' : ''}`}>
                         <div>
                           <div className="flex items-center justify-between gap-2">
@@ -686,8 +684,9 @@ export default function Gallery() {
             >
               <img
                 key={activePhoto.image + lightboxIdx}
-                src={cdn(activePhoto.image, 1600)}
+                src={cdn(activePhoto.image, 1400)}
                 alt={activePhoto.imageAlt || activePhoto.title}
+                decoding="async"
                 className="max-h-[72vh] w-full rounded-2xl object-contain mx-auto"
               />
               <figcaption className="mt-5 text-center text-white max-w-2xl mx-auto">

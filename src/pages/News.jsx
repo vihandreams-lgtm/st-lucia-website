@@ -7,17 +7,17 @@ import { useContent } from '../lib/content';
 import { useSiteInfo } from '../lib/site';
 import { cdn } from '../lib/cloudinary';
 
-const img = (id, w = 1400) => `https://images.unsplash.com/${id}?q=80&w=${w}&auto=format&fit=crop`;
+const img = (id, w = 900) => cdn(`https://images.unsplash.com/${id}?q=80&w=${w}&auto=format&fit=crop`, w);
 
 const at = (d, h = 9) => { const x = new Date(); x.setHours(h, 0, 0, 0); return new Date(x.getTime() + d * 864e5).toISOString(); };
 const sample = {
   news: [
-    { id: 'n1', title: '14 First Grades as St. Lucia Becomes a Full UNEB Sitting Centre', date: at(-3), category: 'Academics', featured: true, image: img('photo-1577896851231-70ef18881754'), summary: 'In our inaugural year as UNEB Sitting Centre No. 670212, 14 out of 15 P.7 candidates attained Division One—led by three Aggregate 7 scholars.', body: 'St. Lucia Learning Centre in Wabigalo, Mityana celebrated an extraordinary milestone in the 2024 Primary Leaving Examinations.\n\nSitting for the first time at our own UNEB Sitting Centre (No. 670212), 14 out of 15 candidates earned Division One—with Bukenya Georgewilliam, Kintu Gideon, and Muwonge Fahad leading the cohort at 7 aggregates each.\n\nDirector Lubega Michael and Headteacher Nabanoba Margret thanked teachers, parents, and pupils for their teamwork and commitment.' },
-    { id: 'n2', title: 'Swearing-In of the 2024/2025 Prefectorial Body', date: at(-9), category: 'Leadership', image: img('photo-1581726690015-c9861fa5057f'), summary: 'Newly elected pupil leaders took their oath of service to promote discipline, peer mentorship, and school pride.', body: 'Pupils and staff gathered at the main assembly courtyard to witness the swearing-in of our 2024/2025 Prefectorial Body. Pupil leadership builds assertiveness, responsibility, and conflict-management skills.' },
-    { id: 'n3', title: 'Health Zone & Guidance with Montana Medical Chambers', date: at(-15), category: 'School life', image: img('photo-1588072432836-e10032774350'), summary: 'Doctors and counselors from Montana Medical Chambers (Mengo, Kampala) visited campus for medical checkups and pupil guidance.', body: 'Through our ongoing Health Zone partnership with Montana Medical Chambers, pupils received routine health screenings, counseling, and wellness education right on campus.' },
-    { id: 'n4', title: 'Champion Football & Netball Teams Celebrate Trophy Wins', date: at(-22), category: 'Sports', image: img('photo-1763639700456-e243b444c974'), summary: 'Our victorious football and netball teams posed with trophies alongside the Director and Headteacher after an exciting tournament.', body: 'Sport builds teamwork, humility, and fitness. Congratulations to our winning football and netball squads for representing St. Lucia with pride.' },
-    { id: 'n5', title: 'Weekly Swimming Lessons at Vine Gardens', date: at(-30), category: 'Sports', image: img('photo-1588075592446-265fd1e6e76f'), summary: 'Our partnership with Vine Gardens—just 50 metres from school—gives learners safe, supervised swimming instruction.', body: 'Every week, learners walk 50 metres to Vine Gardens for structured swimming sessions designed to build water confidence and essential life skills.' },
-    { id: 'n6', title: 'Hands-On Poultry Keeping & Agricultural Club', date: at(-38), category: 'Clubs', image: img('photo-1509062522246-3755977927d7'), summary: 'Pupils in our Agricultural Club apply science and self-reliance skills through practical poultry management on campus.', body: 'Our motto "Strive to Excel" includes practical self-reliance. Pupils care for the school poultry project while learning teamwork and responsibility.' },
+    { id: 'n1', title: '14 First Grades as St. Lucia Becomes a Full UNEB Sitting Centre', date: at(-3), category: 'Academics', featured: true, image: img('photo-1577896851231-70ef18881754', 960), summary: 'In our inaugural year as UNEB Sitting Centre No. 670212, 14 out of 15 P.7 candidates attained Division One—led by three Aggregate 7 scholars.', body: 'St. Lucia Learning Centre in Wabigalo, Mityana celebrated an extraordinary milestone in the 2024 Primary Leaving Examinations.\n\nSitting for the first time at our own UNEB Sitting Centre (No. 670212), 14 out of 15 candidates earned Division One—with Bukenya Georgewilliam, Kintu Gideon, and Muwonge Fahad leading the cohort at 7 aggregates each.\n\nDirector Lubega Michael and Headteacher Nabanoba Margret thanked teachers, parents, and pupils for their teamwork and commitment.' },
+    { id: 'n2', title: 'Swearing-In of the 2024/2025 Prefectorial Body', date: at(-9), category: 'Leadership', image: img('photo-1581726690015-c9861fa5057f', 700), summary: 'Newly elected pupil leaders took their oath of service to promote discipline, peer mentorship, and school pride.', body: 'Pupils and staff gathered at the main assembly courtyard to witness the swearing-in of our 2024/2025 Prefectorial Body. Pupil leadership builds assertiveness, responsibility, and conflict-management skills.' },
+    { id: 'n3', title: 'Health Zone & Guidance with Montana Medical Chambers', date: at(-15), category: 'School life', image: img('photo-1588072432836-e10032774350', 700), summary: 'Doctors and counselors from Montana Medical Chambers (Mengo, Kampala) visited campus for medical checkups and pupil guidance.', body: 'Through our ongoing Health Zone partnership with Montana Medical Chambers, pupils received routine health screenings, counseling, and wellness education right on campus.' },
+    { id: 'n4', title: 'Champion Football & Netball Teams Celebrate Trophy Wins', date: at(-22), category: 'Sports', image: img('photo-1763639700456-e243b444c974', 700), summary: 'Our victorious football and netball teams posed with trophies alongside the Director and Headteacher after an exciting tournament.', body: 'Sport builds teamwork, humility, and fitness. Congratulations to our winning football and netball squads for representing St. Lucia with pride.' },
+    { id: 'n5', title: 'Weekly Swimming Lessons at Vine Gardens', date: at(-30), category: 'Sports', image: img('photo-1588075592446-265fd1e6e76f', 700), summary: 'Our partnership with Vine Gardens—just 50 metres from school—gives learners safe, supervised swimming instruction.', body: 'Every week, learners walk 50 metres to Vine Gardens for structured swimming sessions designed to build water confidence and essential life skills.' },
+    { id: 'n6', title: 'Hands-On Poultry Keeping & Agricultural Club', date: at(-38), category: 'Clubs', image: img('photo-1509062522246-3755977927d7', 700), summary: 'Pupils in our Agricultural Club apply science and self-reliance skills through practical poultry management on campus.', body: 'Our motto "Strive to Excel" includes practical self-reliance. Pupils care for the school poultry project while learning teamwork and responsibility.' },
   ],
   events: [
     { id: 'e1', title: 'Parents’ Academic Review & Visitation Day', start: at(9, 10), end: at(9, 14), location: 'St. Lucia Main Courtyard, Wabigalo', category: 'Meeting', description: 'Meet teachers, review pupil progress, and tour our classrooms.' },
@@ -40,7 +40,6 @@ const sample = {
   ],
 };
 
-// Packs every row 100% edge-to-edge on 2-col (sm) and 3-col (lg) screens so no lonely card sits with empty space
 function computeSpans(count) {
   if (!count) return [];
   return Array.from({ length: count }, (_, i) => {
@@ -284,7 +283,7 @@ export default function News() {
 
         {usingSample && <p className="bg-brand-darkGreen px-4 py-2 text-center text-xs font-semibold text-brand-gold">Showing sample school updates until live notices and stories are published in Admin Studio.</p>}
 
-        {/* NOTICE BOARD (GAP-FREE) */}
+        {/* NOTICE BOARD */}
         {visibleNotices.length > 0 && show('notices') && (
           <section id="notices" className="scroll-mt-36 bg-brand-peach py-16 lg:py-20">
             <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
@@ -334,7 +333,7 @@ export default function News() {
           </div>
         </div>
 
-        {/* EVENTS: compact calendar + agenda */}
+        {/* EVENTS */}
         {show('events') && (
           <>
             <div className="bg-brand-cream leading-none"><Wave /></div>
@@ -463,7 +462,7 @@ export default function News() {
           </section>
         )}
 
-        {/* NEWS (ZERO EMPTY SPACES — LAST CARD EXPANDS AUTOMATICALLY LIKE GALLERY!) */}
+        {/* NEWS */}
         {show('news') && (
           <section id="news" className="scroll-mt-36 bg-brand-peach py-16 lg:py-24">
             <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
@@ -474,7 +473,7 @@ export default function News() {
               {lead && (
                 <motion.article {...inView()} className="group mt-10 grid overflow-hidden rounded-3xl bg-white shadow-xl lg:grid-cols-12">
                   <Read onClick={() => setStory(lead)} label={`Read: ${lead.title}`} className="relative h-64 lg:col-span-7 lg:h-[430px]">
-                    <Photo src={cdn(lead.image, 1200)} alt={lead.imageAlt || lead.title} className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
+                    <Photo src={cdn(lead.image, 960)} alt={lead.imageAlt || lead.title} className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
                   </Read>
                   <div className="flex flex-col justify-center border-t-4 border-brand-orange p-7 lg:col-span-5 lg:border-l-4 lg:border-t-0 lg:p-12">
                     <p className="flex flex-wrap items-center gap-3 text-[11px] font-bold uppercase tracking-[0.18em]">
@@ -507,7 +506,7 @@ export default function News() {
                           label={`Read: ${n.title}`}
                           className={`relative ${isWide ? 'md:col-span-6 h-60 md:h-full md:min-h-[260px]' : 'aspect-[16/10]'}`}
                         >
-                          <Photo src={cdn(n.image, isWide ? 1200 : 800)} alt={n.imageAlt || n.title} className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
+                          <Photo src={cdn(n.image, isWide ? 960 : 640)} alt={n.imageAlt || n.title} className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
                         </Read>
                         <div className={`flex flex-1 flex-col justify-between p-6 ${isWide ? 'md:col-span-6 md:p-8 border-t-4 md:border-t-0 md:border-l-4 border-brand-orange' : 'border-t-4 border-brand-orange'}`}>
                           <div>
@@ -553,7 +552,7 @@ export default function News() {
         {story && (
           <motion.div role="dialog" aria-modal="true" aria-label={story.title} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setStory(null)} className="fixed inset-0 z-[70] flex items-start justify-center overflow-y-auto bg-black/80 p-4 backdrop-blur-sm sm:p-8">
             <motion.article initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 20, opacity: 0 }} transition={{ duration: 0.35, ease }} onClick={(e) => e.stopPropagation()} className="relative my-auto w-full max-w-3xl overflow-hidden rounded-3xl bg-white shadow-2xl">
-              {story.image && <Photo src={cdn(story.image, 1400)} alt={story.imageAlt || story.title} className="h-56 w-full object-cover sm:h-80" />}
+              {story.image && <Photo src={cdn(story.image, 1200)} alt={story.imageAlt || story.title} className="h-56 w-full object-cover sm:h-80" />}
               <div className="p-6 sm:p-10">
                 <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand-orange">{[story.category, longDate(story.d)].filter(Boolean).join('  ·  ')}</p>
                 <h2 className="disp mt-3 text-3xl font-semibold leading-tight text-brand-green [overflow-wrap:anywhere] sm:text-4xl">{story.title}</h2>

@@ -1,11 +1,10 @@
 // src/lib/cloudinary.js
-// Uploads a photo from the admin panel to St. Lucia's folder in Cloudinary.
+// Uploads photos from Admin Studio to St. Lucia's folder in Cloudinary and optimizes delivery sizes.
 import { prepareImage } from './images';
 
 export const CLOUD_NAME = 'm6q2zjil';
 export const UPLOAD_PRESET = 'stlucia_site';
 
-// Uploads one photo. `onProgress` receives a number from 0 to 100 while it uploads.
 export async function uploadPhoto(file, onProgress) {
   const { blob, width, height } = await prepareImage(file);
   const form = new FormData();
@@ -30,9 +29,16 @@ export async function uploadPhoto(file, onProgress) {
   });
 }
 
-// Makes a Cloudinary photo load faster: smaller size, best format for each visitor's phone.
+// Automatically shrinks & converts Cloudinary (and Unsplash sample) photos for fast mobile loading.
 export function cdn(url, width) {
-  if (!url || !url.includes('res.cloudinary.com') || !url.includes('/upload/')) return url;
-  const t = ['f_auto', 'q_auto', width ? `w_${width}` : null].filter(Boolean).join(',');
-  return url.replace('/upload/', `/upload/${t}/`);
+  if (!url) return url;
+  if (url.includes('res.cloudinary.com') && url.includes('/upload/')) {
+    if (url.includes('/upload/f_auto')) return url;
+    const t = ['f_auto', 'q_auto', 'c_limit', width ? `w_${width}` : null].filter(Boolean).join(',');
+    return url.replace('/upload/', `/upload/${t}/`);
+  }
+  if (url.includes('images.unsplash.com') && width) {
+    return url.replace(/([?&])w=\d+/, `$1w=${width}`);
+  }
+  return url;
 }
