@@ -243,6 +243,18 @@ export default function Gallery() {
   const slideItem = filtered[safeSlideIdx] || null;
   const activePhoto = lightboxIdx !== null ? filtered[lightboxIdx] : null;
 
+  // Preload next & previous slideshow photos into browser cache for zero-gap crossfade
+  useEffect(() => {
+    if (filtered.length <= 1) return;
+    const nextIdx = (safeSlideIdx + 1) % filtered.length;
+    const prevIdx = (safeSlideIdx - 1 + filtered.length) % filtered.length;
+    [filtered[nextIdx]?.image, filtered[prevIdx]?.image].forEach((url) => {
+      if (!url) return;
+      const pre = new Image();
+      pre.src = cdn(url, 1100);
+    });
+  }, [safeSlideIdx, filtered]);
+
   useEffect(() => {
     if (reduce || filtered.length <= 1 || slidePaused || lightboxIdx !== null) return undefined;
     const t = setInterval(() => {
@@ -334,7 +346,7 @@ export default function Gallery() {
           </div>
         </section>
 
-        {/* 2. CATEGORY SLIDESHOW */}
+        {/* 2. CATEGORY SLIDESHOW (TRUE OVERLAPPING CROSSFADE + FULL-HEIGHT IMAGE) */}
         <section id="slideshow" className="scroll-mt-24 py-16 lg:py-20 bg-[#D8EDE0]">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
@@ -402,17 +414,19 @@ export default function Gallery() {
                 onBlur={() => setSlidePaused(false)}
                 className="mt-8 grid lg:grid-cols-12 rounded-3xl overflow-hidden bg-brand-green shadow-2xl border-2 border-brand-green/20"
               >
-                <div className="lg:col-span-8 relative h-[280px] sm:h-[400px] lg:h-[460px] bg-brand-darkGreen overflow-hidden">
-                  <AnimatePresence mode="wait">
+                {/* Full-height photo container with zero-gap overlapping crossfade */}
+                <div className="lg:col-span-8 relative h-[280px] sm:h-[400px] lg:h-full lg:min-h-[480px] bg-brand-darkGreen overflow-hidden">
+                  <AnimatePresence initial={false}>
                     <motion.div
                       key={slideItem.id || slideItem.image + safeSlideIdx}
-                      initial={{ opacity: 0, scale: 1.03 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={{ opacity: 0 }}
-                      transition={{ duration: 0.6, ease }}
+                      initial={{ opacity: 0, scale: 1.04, zIndex: 2 }}
+                      animate={{ opacity: 1, scale: 1, zIndex: 2 }}
+                      exit={{ opacity: 1, zIndex: 1 }}
+                      transition={{ opacity: { duration: 0.75, ease: 'easeInOut' }, scale: { duration: 0.9, ease } }}
                       className="absolute inset-0"
                     >
                       <Photo
+                        loading="eager"
                         src={cdn(slideItem.image, 1100)}
                         alt={slideItem.imageAlt || slideItem.title}
                         icon={Camera}
@@ -429,33 +443,41 @@ export default function Gallery() {
                 </div>
 
                 <div className="lg:col-span-4 p-7 sm:p-9 text-white flex flex-col justify-between">
-                  <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="rounded-full bg-brand-orange px-3.5 py-1 text-xs font-bold uppercase tracking-wider">
-                        {slideItem.category || 'Campus'}
-                      </span>
-                      <span className="text-xs font-bold text-brand-gold tabular-nums">
-                        Photo {safeSlideIdx + 1} of {filtered.length}
-                      </span>
-                    </div>
-
-                    <h3 className="disp mt-5 text-2xl sm:text-3xl font-semibold leading-snug">
-                      {slideItem.title}
-                    </h3>
-
-                    {slideItem.caption && (
-                      <p className="mt-3 text-base text-emerald-50/90 leading-relaxed">
-                        {slideItem.caption}
-                      </p>
-                    )}
-
-                    {(slideItem.location || slideItem.date) && (
-                      <div className="mt-5 pt-4 border-t border-white/15 space-y-1.5 text-sm text-brand-gold font-medium">
-                        {slideItem.location && <p className="flex items-center gap-2"><MapPin size={14} /> {slideItem.location}</p>}
-                        {slideItem.date && <p className="flex items-center gap-2"><Calendar size={14} /> {slideItem.date}</p>}
+                  <AnimatePresence mode="wait">
+                    <motion.div
+                      key={slideItem.id || slideItem.image + safeSlideIdx}
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -8 }}
+                      transition={{ duration: 0.35, ease }}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="rounded-full bg-brand-orange px-3.5 py-1 text-xs font-bold uppercase tracking-wider">
+                          {slideItem.category || 'Campus'}
+                        </span>
+                        <span className="text-xs font-bold text-brand-gold tabular-nums">
+                          Photo {safeSlideIdx + 1} of {filtered.length}
+                        </span>
                       </div>
-                    )}
-                  </div>
+
+                      <h3 className="disp mt-5 text-2xl sm:text-3xl font-semibold leading-snug">
+                        {slideItem.title}
+                      </h3>
+
+                      {slideItem.caption && (
+                        <p className="mt-3 text-base text-emerald-50/90 leading-relaxed">
+                          {slideItem.caption}
+                        </p>
+                      )}
+
+                      {(slideItem.location || slideItem.date) && (
+                        <div className="mt-5 pt-4 border-t border-white/15 space-y-1.5 text-sm text-brand-gold font-medium">
+                          {slideItem.location && <p className="flex items-center gap-2"><MapPin size={14} /> {slideItem.location}</p>}
+                          {slideItem.date && <p className="flex items-center gap-2"><Calendar size={14} /> {slideItem.date}</p>}
+                        </div>
+                      )}
+                    </motion.div>
+                  </AnimatePresence>
 
                   <div className="mt-8 space-y-4">
                     <div className="flex items-center justify-between gap-3">

@@ -128,7 +128,6 @@ function Empty({ icon: Icon, children }) {
   return <div className="flex flex-col items-center rounded-2xl border border-dashed border-brand-green/25 bg-white/70 px-6 py-12 text-center"><Icon className="h-8 w-8 text-brand-orange" /><p className="mt-3 max-w-sm text-base text-[#4A5D52]">{children}</p></div>;
 }
 
-const secNum = { notices: '01', events: '02', calendar: '03', news: '04' };
 const ymd = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Kampala', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
 
 export default function News() {
@@ -154,13 +153,6 @@ export default function News() {
   const [story, setStory] = useState(null);
   const [sel, setSel] = useState(null);
   const [moreEv, setMoreEv] = useState(false);
-  const [spy, setSpy] = useState('notices');
-
-  useEffect(() => {
-    const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && setSpy(e.target.id)), { rootMargin: '-35% 0px -60% 0px' });
-    ['notices', 'events', 'calendar', 'news'].forEach((id) => { const el = document.getElementById(id); if (el) io.observe(el); });
-    return () => io.disconnect();
-  }, [type, q]);
 
   const [view, setView] = useState(() => { const d = new Date(); return { y: d.getFullYear(), m: d.getMonth() }; });
   const hit = (...v) => !q.trim() || v.join(' ').toLowerCase().includes(q.trim().toLowerCase());
@@ -285,9 +277,9 @@ export default function News() {
 
         {/* NOTICE BOARD */}
         {visibleNotices.length > 0 && show('notices') && (
-          <section id="notices" className="scroll-mt-36 bg-brand-peach py-16 lg:py-20">
+          <section id="notices" className="scroll-mt-28 bg-brand-peach py-16 lg:py-20">
             <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-              <Eyebrow n="01" on={spy === 'notices'}>Notice board</Eyebrow>
+              <Eyebrow n="01">Notice board</Eyebrow>
               <h2 className="disp mt-4 text-3xl font-semibold leading-tight text-brand-green md:text-4xl">Pinned from the school office</h2>
               <div className="mt-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
                 {visibleNotices.map((n, i) => {
@@ -308,22 +300,16 @@ export default function News() {
           </section>
         )}
 
-        {/* FILTER BAR */}
-        <div className="sticky top-[var(--nav-h,84px)] z-40 border-y border-brand-green/10 bg-brand-cream/95 backdrop-blur-md">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:px-8">
-            <div className="flex items-center gap-4">
-              <div className="flex items-baseline gap-1 border-r border-brand-green/15 pr-4" aria-hidden="true">
-                <span key={spy} className="sl-in disp text-2xl font-semibold tabular-nums text-brand-orange">{secNum[spy]}</span>
-                <span className="text-xs font-semibold tabular-nums text-[#4A5D52]">/ 04</span>
-              </div>
-              <div role="tablist" aria-label="Filter" className="inline-flex rounded-full bg-brand-green/10 p-1">
-                {[['all', 'All'], ['news', 'News'], ['events', 'Events'], ['notices', 'Notices']].map(([k, l]) => (
-                  <button key={k} role="tab" aria-selected={type === k} onClick={() => setType(k)} className="relative rounded-full px-4 py-1.5 text-sm font-bold focus:outline-none">
-                    {type === k && <motion.span layoutId="ftab" transition={{ type: 'spring', bounce: 0.2, duration: 0.5 }} className="absolute inset-0 rounded-full bg-brand-green" />}
-                    <span className={`relative z-10 transition-colors ${type === k ? 'text-white' : 'text-brand-ink'}`}>{l}</span>
-                  </button>
-                ))}
-              </div>
+        {/* FILTER & SEARCH BAR (Non-sticky, no numbering counter) */}
+        <div className="border-y border-brand-green/10 bg-brand-cream">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6 lg:px-8">
+            <div role="tablist" aria-label="Filter" className="inline-flex rounded-full bg-brand-green/10 p-1">
+              {[['all', 'All'], ['news', 'News'], ['events', 'Events'], ['notices', 'Notices']].map(([k, l]) => (
+                <button key={k} role="tab" aria-selected={type === k} onClick={() => setType(k)} className="relative rounded-full px-4 py-1.5 text-sm font-bold focus:outline-none">
+                  {type === k && <motion.span layoutId="ftab" transition={{ type: 'spring', bounce: 0.2, duration: 0.5 }} className="absolute inset-0 rounded-full bg-brand-green" />}
+                  <span className={`relative z-10 transition-colors ${type === k ? 'text-white' : 'text-brand-ink'}`}>{l}</span>
+                </button>
+              ))}
             </div>
             <label className="relative block w-full sm:w-64">
               <span className="sr-only">Search news and events</span>
@@ -337,14 +323,14 @@ export default function News() {
         {show('events') && (
           <>
             <div className="bg-brand-cream leading-none"><Wave /></div>
-            <section id="events" className="relative scroll-mt-36 overflow-hidden bg-brand-green pb-16 pt-6 text-white lg:pb-20">
+            <section id="events" className="relative scroll-mt-28 overflow-hidden bg-brand-green pb-16 pt-6 text-white lg:pb-20">
               <div className="sl-dots pointer-events-none absolute inset-0 opacity-[0.14]" aria-hidden="true" />
               <div className="relative mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-                <Eyebrow n="02" light on={spy === 'events'}>Events</Eyebrow>
+                <Eyebrow n="02" light>Events</Eyebrow>
                 <h2 className="disp mt-4 text-3xl font-semibold leading-tight md:text-4xl">What is coming up</h2>
                 <div className="mt-8 grid gap-6 lg:grid-cols-12">
                   <motion.div {...inView()} className="lg:col-span-4">
-                    <div className="rounded-3xl bg-white p-5 text-brand-ink shadow-2xl shadow-black/25 lg:sticky lg:top-40">
+                    <div className="rounded-3xl bg-white p-5 text-brand-ink shadow-2xl shadow-black/25 lg:sticky lg:top-28">
                       <div className="flex items-center justify-between">
                         <button onClick={() => move(-1)} aria-label="Previous month" className="flex h-8 w-8 items-center justify-center rounded-full hover:bg-brand-mint"><ChevronLeft size={17} /></button>
                         <p key={`${view.y}-${view.m}`} className="sl-in disp text-lg font-semibold text-brand-green">{new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric' }).format(firstOfMonth)}</p>
@@ -413,10 +399,10 @@ export default function News() {
 
         {/* TERM TIMELINE */}
         {tl && (
-          <section id="calendar" className="relative scroll-mt-36 overflow-hidden bg-[#D8EDE0] pb-16 pt-4 lg:pb-24">
+          <section id="calendar" className="relative scroll-mt-28 overflow-hidden bg-[#D8EDE0] pb-16 pt-4 lg:pb-24">
             <p className="disp sl-stroke-dark pointer-events-none absolute -right-4 top-4 select-none text-[24vw] font-bold leading-none lg:text-[15rem]" aria-hidden="true">Term</p>
             <div className="relative mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-              <Eyebrow n="03" on={spy === 'calendar'}>Term calendar</Eyebrow>
+              <Eyebrow n="03">Term calendar</Eyebrow>
               <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
                 <h2 className="disp max-w-xl text-3xl font-semibold leading-tight text-brand-green md:text-4xl">Key dates this term</h2>
                 {pct <= 0 && daysToFirst > 0
@@ -464,9 +450,9 @@ export default function News() {
 
         {/* NEWS */}
         {show('news') && (
-          <section id="news" className="scroll-mt-36 bg-brand-peach py-16 lg:py-24">
+          <section id="news" className="scroll-mt-28 bg-brand-peach py-16 lg:py-24">
             <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-              <Eyebrow n="04" on={spy === 'news'}>Latest news</Eyebrow>
+              <Eyebrow n="04">Latest news</Eyebrow>
               <h2 className="disp mt-4 text-3xl font-semibold leading-tight text-brand-green md:text-4xl">Stories from St. Lucia</h2>
               {ordered.length === 0 && <div className="mt-10"><Empty icon={Newspaper}>No news matches right now. Please check back soon.</Empty></div>}
 
