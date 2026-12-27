@@ -374,7 +374,7 @@ export default function Home() {
           </div>
         </section>
 
-        {/* 5. FULL-BLEED PHOTO BAND (Lazy-loaded, zero bg-fixed scroll lag on phones) */}
+        {/* 5. FULL-BLEED PHOTO BAND */}
         <section className="relative h-[66vh] min-h-[400px] flex items-center justify-center overflow-hidden bg-brand-darkGreen">
           <img src={cdn(p.bandPhoto, 1280)} alt="" loading="lazy" decoding="async" aria-hidden="true" className="absolute inset-0 w-full h-full object-cover" />
           <div className="absolute inset-0 bg-brand-darkGreen/70" />
@@ -506,9 +506,9 @@ export default function Home() {
           </div>
         </section>
 
-        {/* 9. TINTED PHOTO CLOSING CTA (Lazy-loaded, zero bg-fixed scroll lag) */}
+        {/* 9. TINTED PHOTO CLOSING CTA (Uses its own editable p.ctaPhoto!) */}
         <section className="relative text-white px-4 py-24 lg:py-32 overflow-hidden bg-brand-darkGreen">
-          <img src={cdn(p.bandPhoto, 1280)} alt="" loading="lazy" decoding="async" aria-hidden="true" className="absolute inset-0 w-full h-full object-cover" />
+          <img src={cdn(p.ctaPhoto || p.bandPhoto, 1280)} alt="" loading="lazy" decoding="async" aria-hidden="true" className="absolute inset-0 w-full h-full object-cover" />
           <div className="absolute inset-0 bg-gradient-to-r from-brand-green/90 via-brand-green/80 to-brand-darkGreen/85" aria-hidden="true" />
           <div className="sl-dots pointer-events-none absolute inset-0 opacity-[0.12]" aria-hidden="true" />
           <motion.div {...inView()} className="relative max-w-4xl mx-auto text-center">

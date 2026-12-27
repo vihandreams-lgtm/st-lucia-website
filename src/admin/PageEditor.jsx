@@ -2,10 +2,14 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
-import { Check, AlertCircle, RotateCcw, ExternalLink, Plus, Trash2, ArrowUp, ArrowDown, Home, Info, GraduationCap, Sparkles, Phone } from 'lucide-react';
+import {
+  Check, AlertCircle, RotateCcw, ExternalLink, Plus, Trash2,
+  ArrowUp, ArrowDown, Home, Info, GraduationCap, Sparkles, Phone, Trophy
+} from 'lucide-react';
 import { db } from '../firebase';
 import { deepMerge } from '../lib/content';
 import { pageDefaults } from '../lib/pageDefaults';
+import { cdn } from '../lib/cloudinary';
 import PhotoUploader from './PhotoUploader';
 
 const lab = 'mb-1.5 flex items-baseline justify-between gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#4A5D52]';
@@ -15,6 +19,7 @@ const subInp = 'w-full min-w-0 max-w-full box-border rounded-xl border border-bl
 const tabs = [
   { key: 'home', label: 'Home', path: '/', icon: Home },
   { key: 'about', label: 'About Us', path: '/about', icon: Info },
+  { key: 'ple', label: 'PLE & Pioneers', path: '/academics', icon: Trophy },
   { key: 'admissions', label: 'Admissions', path: '/admissions', icon: GraduationCap },
   { key: 'studentLife', label: 'Student Life', path: '/student-life', icon: Sparkles },
   { key: 'contact', label: 'Contact', path: '/contact', icon: Phone },
@@ -31,8 +36,8 @@ const sections = {
         { key: 'heroBadgeTitle', label: 'Floating white card title', type: 'text', max: 40 },
         { key: 'heroBadgeSub', label: 'Floating white card subtitle', type: 'text', max: 50 },
         { key: 'heroHighlights', label: 'Three check highlights (one per line)', type: 'textarea', rows: 3, max: 160 },
-        { key: 'heroMainPhoto', label: 'Main arch photo', type: 'photo', aspect: '4/5' },
-        { key: 'heroSmallPhoto', label: 'Small tilted photo', type: 'photo', aspect: '1/1' },
+        { key: 'heroMainPhoto', label: 'Main arch photo (Portrait 4:5)', type: 'photo', aspect: '4/5' },
+        { key: 'heroSmallPhoto', label: 'Small tilted photo (Square 1:1)', type: 'photo', aspect: '1/1' },
       ],
     },
     {
@@ -42,7 +47,7 @@ const sections = {
         { key: 'welcomeP1', label: 'Welcome paragraph 1', type: 'textarea', rows: 3, max: 360 },
         { key: 'welcomeP2', label: 'Welcome paragraph 2', type: 'textarea', rows: 3, max: 360 },
         { key: 'bandQuote', label: 'Quote over the full-width photo', type: 'text', max: 140 },
-        { key: 'bandPhoto', label: 'Full-width background photo', type: 'photo', aspect: '16/9' },
+        { key: 'bandPhoto', label: 'Full-width middle banner photo (16:9)', type: 'photo', aspect: '16/9' },
       ],
     },
     {
@@ -64,7 +69,7 @@ const sections = {
       fields: [
         { key: 'directorHeading', label: 'Section heading', type: 'text', max: 70 },
         { key: 'directorQuote', label: 'Director’s quote', type: 'textarea', rows: 3, max: 360 },
-        { key: 'directorPhoto', label: 'Director’s photo', type: 'photo', aspect: '3/4' },
+        { key: 'directorPhoto', label: 'Director’s photo (Portrait 3:4)', type: 'photo', aspect: '3/4' },
       ],
     },
     {
@@ -77,7 +82,7 @@ const sections = {
           itemFields: [
             { key: 'title', label: 'Space name', type: 'text', max: 40 },
             { key: 'text', label: 'Description', type: 'textarea', rows: 2, max: 220 },
-            { key: 'photo', label: 'Photo', type: 'photo', aspect: '4/3' },
+            { key: 'photo', label: 'Photo (Landscape 4:3)', type: 'photo', aspect: '4/3' },
           ],
         },
       ],
@@ -87,23 +92,26 @@ const sections = {
       fields: [
         { key: 'ctaTitle', label: 'Heading', type: 'text', max: 100 },
         { key: 'ctaText', label: 'Subtitle', type: 'text', max: 160 },
+        { key: 'ctaPhoto', label: 'Bottom banner background photo (16:9)', type: 'photo', aspect: '16/9' },
       ],
     },
   ],
 
   about: [
     {
-      title: 'Top banner & At-a-glance facts',
+      title: 'Top banner (Hero) & At-a-glance facts',
       fields: [
         { key: 'heroText', label: 'Top intro paragraph', type: 'textarea', rows: 3, max: 300 },
+        { key: 'heroPhoto', label: 'Hero background photo behind header (16:9)', type: 'photo', aspect: '16/9' },
         { key: 'sectionsText', label: 'Sections summary', type: 'text', max: 60 },
         { key: 'levelsText', label: 'School levels', type: 'text', max: 60 },
       ],
     },
     {
-      title: 'Background & story',
+      title: 'Background & story (with 2 photos)',
       fields: [
-        { key: 'welcomePhoto', label: 'Welcome photo', type: 'photo', aspect: '4/5' },
+        { key: 'welcomePhoto', label: 'Main story photo (below Est. 2013 badge)', type: 'photo', aspect: '4/5' },
+        { key: 'storySmallPhoto', label: 'Smaller overlapping square photo', type: 'photo', aspect: '1/1' },
         { key: 'welcomeTitle', label: 'Welcome heading', type: 'text', max: 90 },
         { key: 'welcomeP1', label: 'Paragraph 1', type: 'textarea', rows: 3, max: 360 },
         { key: 'welcomeP2', label: 'Paragraph 2', type: 'textarea', rows: 3, max: 380 },
@@ -111,17 +119,35 @@ const sections = {
       ],
     },
     {
-      title: 'Mission, Vision & Motto',
+      title: 'Mission, Vision & Motto (with backgrounds)',
       text: 'The school motto wording itself is edited in School details.',
       fields: [
         { key: 'mission', label: 'Mission statement', type: 'textarea', rows: 3, max: 360 },
         { key: 'vision', label: 'Vision statement', type: 'textarea', rows: 3, max: 360 },
+        { key: 'visionPhoto', label: 'Background photo behind Our Vision (16:9)', type: 'photo', aspect: '16/9' },
         { key: 'mottoText', label: 'Motto explanation', type: 'textarea', rows: 3, max: 360 },
+        { key: 'mottoPhoto', label: 'Full-width background photo behind Our Motto (16:9)', type: 'photo', aspect: '16/9' },
       ],
     },
     {
-      title: 'School values',
+      title: 'Seven commitments / Objectives (with photo for each)',
+      text: 'Change the title, wording, and photo for every single objective (01–07).',
       fields: [
+        {
+          key: 'objectives', label: 'School objectives', type: 'list', singular: 'objective',
+          blank: { title: '', text: '', photo: '' },
+          itemFields: [
+            { key: 'title', label: 'Objective title', type: 'text', max: 70 },
+            { key: 'text', label: 'Description', type: 'textarea', rows: 2, max: 300 },
+            { key: 'photo', label: 'Objective photo (16:10)', type: 'photo', aspect: '16/10' },
+          ],
+        },
+      ],
+    },
+    {
+      title: 'School values (with background)',
+      fields: [
+        { key: 'valuesPhoto', label: 'Background photo behind Core Values (16:9)', type: 'photo', aspect: '16/9' },
         {
           key: 'values', label: 'Values', type: 'list', singular: 'value',
           blank: { title: '', text: '' },
@@ -156,7 +182,7 @@ const sections = {
           itemFields: [
             { key: 'tab', label: 'Category name (e.g. Nursery, Primary, Co-Curricular)', type: 'text', max: 30 },
             { key: 'key', label: 'Icon style', type: 'select', options: [['kg', 'Early years / Nursery'], ['class', 'Classroom / Primary'], ['co', 'Sports & Co-Curricular']] },
-            { key: 'photo', label: 'Team photo', type: 'photo', aspect: '16/9' },
+            { key: 'photo', label: 'Team photo (16:9)', type: 'photo', aspect: '16/9' },
             { key: 'what', label: 'What they do', type: 'textarea', rows: 2, max: 280 },
             { key: 'how', label: 'How they do it', type: 'textarea', rows: 2, max: 280 },
             { key: 'why', label: 'Why it matters', type: 'textarea', rows: 2, max: 280 },
@@ -169,6 +195,26 @@ const sections = {
       fields: [
         { key: 'ctaTitle', label: 'Heading', type: 'text', max: 90 },
         { key: 'ctaText', label: 'Subtitle', type: 'text', max: 160 },
+        { key: 'ctaPhoto', label: 'Bottom banner background photo (16:9)', type: 'photo', aspect: '16/9' },
+      ],
+    },
+  ],
+
+  ple: [
+    {
+      title: 'PLE & Pioneers page photos',
+      text: 'Individual exam years (2024, 2025, 2026...) and Pioneer pupil profiles & photos are edited under “P.L.E. Results” and “Pioneers & Alumni” in the sidebar.',
+      fields: [
+        { key: 'heroPhoto', label: 'Top arched hero photo (Portrait 4:5)', type: 'photo', aspect: '4/5' },
+        { key: 'ctaPhoto', label: 'Bottom call-to-action background photo (16:9)', type: 'photo', aspect: '16/9' },
+      ],
+    },
+    {
+      title: 'Home page P.L.E. spotlight summary',
+      fields: [
+        { key: 'heading', label: 'Spotlight heading', type: 'text', max: 90 },
+        { key: 'subtitle', label: 'Subtitle', type: 'text', max: 140 },
+        { key: 'summaryText', label: 'Summary paragraph', type: 'textarea', rows: 3, max: 400 },
       ],
     },
   ],
@@ -232,56 +278,55 @@ const sections = {
 
   studentLife: [
     {
-      title: 'Top banner',
+      title: 'Top banner (Hero collage photos)',
       fields: [
         { key: 'heroText', label: 'Intro paragraph', type: 'textarea', rows: 2, max: 260 },
         { key: 'heroTag1', label: 'Yellow floating pill', type: 'text', max: 30 },
         { key: 'heroTag2', label: 'White floating pill', type: 'text', max: 30 },
+        { key: 'heroPhoto1', label: 'Large hero photo (right)', type: 'photo', aspect: '4/5' },
+        { key: 'heroPhoto2', label: 'Smaller tilted hero photo (left)', type: 'photo', aspect: '1/1' },
       ],
     },
     {
-      title: 'Featured activity rows (big photo sliders)',
+      title: 'Featured activity rows (unlimited slideshow photos)',
+      text: 'Add as many photos as you like to any row (Study Tours, Sports & Swimming, Health Zone, etc.).',
       fields: [
         {
           key: 'features', label: 'Featured activities', type: 'list', singular: 'activity row',
-          blank: { id: 'activity', title: '', text: '', tags: '', photo1: '', photo2: '' },
+          blank: { id: 'activity', title: '', text: '', tags: '', photos: [] },
           itemFields: [
             { key: 'title', label: 'Activity title', type: 'text', max: 50 },
             { key: 'text', label: 'Description', type: 'textarea', rows: 3, max: 340 },
             { key: 'tags', label: 'Tags (comma-separated)', type: 'text', max: 120 },
-            { key: 'photo1', label: 'Photo 1', type: 'photo', aspect: '16/10' },
-            { key: 'photo2', label: 'Photo 2 (optional)', type: 'photo', aspect: '16/10' },
+            { key: 'photos', label: 'Slideshow photos (add as many as you want)', type: 'photos', aspect: '16/10' },
           ],
         },
       ],
     },
     {
-      title: 'More ways to shine (activity cards)',
+      title: 'More ways to shine (activity cards — unlimited photos)',
       fields: [
         {
           key: 'cards', label: 'Activity cards', type: 'list', singular: 'activity card',
-          blank: { id: 'card', title: '', text: '', tags: '', photo: '' },
+          blank: { id: 'card', title: '', text: '', tags: '', photos: [] },
           itemFields: [
             { key: 'title', label: 'Card title', type: 'text', max: 40 },
             { key: 'text', label: 'Description', type: 'textarea', rows: 2, max: 220 },
             { key: 'tags', label: 'Tags (comma-separated)', type: 'text', max: 80 },
-            { key: 'photo', label: 'Photo', type: 'photo', aspect: '16/10' },
+            { key: 'photos', label: 'Card slideshow photos', type: 'photos', aspect: '16/10' },
           ],
         },
       ],
     },
     {
-      title: 'School uniform & Sportswear',
+      title: 'School uniform & Sportswear (unlimited photos)',
       fields: [
         { key: 'uniformOfficialText', label: 'Official uniform description', type: 'textarea', rows: 2, max: 280 },
-        { key: 'uniformOfficialPhoto1', label: 'Official uniform photo 1', type: 'photo', aspect: '16/10' },
-        { key: 'uniformOfficialPhoto2', label: 'Official uniform photo 2 (optional)', type: 'photo', aspect: '16/10' },
+        { key: 'uniformOfficialPhotos', label: 'Official uniform photos', type: 'photos', aspect: '16/10' },
         { key: 'uniformBoysText', label: 'Boys sportswear description', type: 'textarea', rows: 2, max: 240 },
-        { key: 'uniformBoysPhoto1', label: 'Boys sportswear photo 1', type: 'photo', aspect: '16/10' },
-        { key: 'uniformBoysPhoto2', label: 'Boys sportswear photo 2 (optional)', type: 'photo', aspect: '16/10' },
+        { key: 'uniformBoysPhotos', label: 'Boys sportswear photos', type: 'photos', aspect: '16/10' },
         { key: 'uniformGirlsText', label: 'Girls sportswear description', type: 'textarea', rows: 2, max: 240 },
-        { key: 'uniformGirlsPhoto1', label: 'Girls sportswear photo 1', type: 'photo', aspect: '16/10' },
-        { key: 'uniformGirlsPhoto2', label: 'Girls sportswear photo 2 (optional)', type: 'photo', aspect: '16/10' },
+        { key: 'uniformGirlsPhotos', label: 'Girls sportswear photos', type: 'photos', aspect: '16/10' },
       ],
     },
     {
@@ -325,9 +370,94 @@ const sections = {
   ],
 };
 
+// Automatically keeps old photo1/photo2/photo values when opening Student Life in Admin
+const toPhotos = (arr, ...legacy) => {
+  if (Array.isArray(arr) && arr.length) return arr.filter(Boolean);
+  return legacy.filter(Boolean);
+};
+
+function normalizePageData(tabKey, raw) {
+  const merged = deepMerge(pageDefaults[tabKey], raw || undefined);
+  const cleanDoc = {};
+  Object.keys(pageDefaults[tabKey]).forEach((k) => { cleanDoc[k] = merged[k]; });
+
+  if (tabKey === 'studentLife' && raw) {
+    if (Array.isArray(raw.features)) {
+      cleanDoc.features = raw.features.map((item) => ({
+        id: item.id || `activity-${Date.now()}`,
+        title: item.title || '',
+        text: item.text || '',
+        tags: item.tags || '',
+        photos: toPhotos(item.photos, item.photo1, item.photo2),
+      }));
+    }
+    if (Array.isArray(raw.cards)) {
+      cleanDoc.cards = raw.cards.map((item) => ({
+        id: item.id || `card-${Date.now()}`,
+        title: item.title || '',
+        text: item.text || '',
+        tags: item.tags || '',
+        photos: toPhotos(item.photos, item.photo),
+      }));
+    }
+    cleanDoc.uniformOfficialPhotos = toPhotos(raw.uniformOfficialPhotos, raw.uniformOfficialPhoto1, raw.uniformOfficialPhoto2);
+    cleanDoc.uniformBoysPhotos = toPhotos(raw.uniformBoysPhotos, raw.uniformBoysPhoto1, raw.uniformBoysPhoto2);
+    cleanDoc.uniformGirlsPhotos = toPhotos(raw.uniformGirlsPhotos, raw.uniformGirlsPhoto1, raw.uniformGirlsPhoto2);
+  }
+  return cleanDoc;
+}
+
+// Unlimited multi-photo uploader for slideshows (reorder + remove + keep adding)
+function MultiPhotoField({ label, value, onChange, aspect = '16/10' }) {
+  const list = Array.isArray(value) ? value.filter(Boolean) : [];
+  const addPhoto = (url) => { if (url) onChange([...list, url]); };
+  const remove = (idx) => onChange(list.filter((_, i) => i !== idx));
+  const move = (idx, dir) => {
+    const j = idx + dir;
+    if (j < 0 || j >= list.length) return;
+    const copy = [...list];
+    [copy[idx], copy[j]] = [copy[j], copy[idx]];
+    onChange(copy);
+  };
+
+  return (
+    <div className="min-w-0 w-full space-y-3 rounded-xl border border-black/15 bg-[#F8FAF8] p-3.5 sm:p-4">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#4A5D52]">{label}</span>
+        <span className="rounded-full bg-[#D6E7DC] px-2.5 py-0.5 text-[11px] font-bold text-brand-green">{list.length} photo{list.length === 1 ? '' : 's'}</span>
+      </div>
+
+      {list.length > 0 && (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {list.map((url, idx) => (
+            <div key={`${url}-${idx}`} className="overflow-hidden rounded-xl border border-black/15 bg-white shadow-xs">
+              <div style={{ aspectRatio: aspect }} className="relative bg-[#E6ECE7]">
+                <img src={cdn(url, 400)} alt="" className="h-full w-full object-cover" />
+                <span className="absolute left-1.5 top-1.5 rounded-md bg-black/65 px-1.5 py-0.5 text-[10px] font-bold text-white">#{idx + 1}</span>
+              </div>
+              <div className="flex items-center justify-between gap-1 px-2 py-1.5">
+                <div className="flex gap-1">
+                  <button type="button" onClick={() => move(idx, -1)} disabled={idx === 0} aria-label="Move earlier" className="flex h-7 w-7 items-center justify-center rounded-full border border-black/15 text-[#4A5D52] hover:border-brand-green hover:text-brand-green disabled:opacity-30"><ArrowUp size={12} className="-rotate-90" /></button>
+                  <button type="button" onClick={() => move(idx, 1)} disabled={idx === list.length - 1} aria-label="Move later" className="flex h-7 w-7 items-center justify-center rounded-full border border-black/15 text-[#4A5D52] hover:border-brand-green hover:text-brand-green disabled:opacity-30"><ArrowDown size={12} className="-rotate-90" /></button>
+                </div>
+                <button type="button" onClick={() => remove(idx)} aria-label="Remove photo" className="flex h-7 w-7 items-center justify-center rounded-full border border-brand-orange/30 text-brand-orange hover:bg-brand-orange hover:text-white"><Trash2 size={12} /></button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <PhotoUploader compact value="" onChange={addPhoto} label="Add a new photo to this slideshow" aspect={aspect} />
+    </div>
+  );
+}
+
 function renderInput(field, val, setVal, id, cls = inp) {
   if (field.type === 'photo') {
     return <PhotoUploader key={id} compact label={field.label} value={val} onChange={setVal} aspect={field.aspect || '16/10'} />;
+  }
+  if (field.type === 'photos') {
+    return <MultiPhotoField key={id} label={field.label} value={val} onChange={setVal} aspect={field.aspect || '16/10'} />;
   }
   return (
     <div key={id} className="min-w-0 w-full">
@@ -383,7 +513,7 @@ function ListField({ field, items, onChange, prefix }) {
             </div>
           </div>
           <div className="grid gap-4 min-w-0">
-            {field.itemFields.map((sf) => renderInput(sf, it[sf.key] ?? '', (v) => update(idx, sf.key, v), `${prefix}-${idx}-${sf.key}`, subInp))}
+            {field.itemFields.map((sf) => renderInput(sf, it[sf.key] ?? (sf.type === 'photos' ? [] : ''), (v) => update(idx, sf.key, v), `${prefix}-${idx}-${sf.key}`, subInp))}
           </div>
         </div>
       ))}
@@ -408,9 +538,7 @@ export default function PageEditor() {
     getDoc(doc(db, 'pages', tab))
       .then((snap) => {
         if (dead) return;
-        const d = deepMerge(pageDefaults[tab], snap.exists() ? snap.data() : undefined);
-        const cleanDoc = {};
-        Object.keys(pageDefaults[tab]).forEach((k) => { cleanDoc[k] = d[k]; });
+        const cleanDoc = normalizePageData(tab, snap.exists() ? snap.data() : null);
         setSaved(cleanDoc); setF(cleanDoc);
       })
       .catch(() => { if (!dead) setLoadError('Could not load this page. Please check your internet and sign in again.'); });
@@ -454,8 +582,8 @@ export default function PageEditor() {
     <div className="space-y-6 min-w-0">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="disp text-3xl font-semibold text-[#142119]">Page text</h1>
-          <p className="mt-1 max-w-xl text-sm text-[#4A5D52]">Edit wording, teachers, values, school fees, FAQs and photos for every page.</p>
+          <h1 className="disp text-3xl font-semibold text-[#142119]">Page text & photos</h1>
+          <p className="mt-1 max-w-xl text-sm text-[#4A5D52]">Edit every heading, paragraph, fee, background image, and slideshow photo across your website.</p>
         </div>
         <Link to={currentTab.path} target="_blank" className="inline-flex items-center gap-2 rounded-full border border-black/15 bg-[#F8FAF8] px-4 py-2.5 text-sm font-semibold text-[#142119] shadow-xs transition-colors hover:border-brand-green hover:text-brand-green">
           <ExternalLink size={15} /> View {currentTab.label}
@@ -497,7 +625,7 @@ export default function PageEditor() {
                   if (field.type === 'list') {
                     return <ListField key={id} field={field} items={f[field.key]} onChange={(val) => set(field.key, val)} prefix={id} />;
                   }
-                  return renderInput(field, f[field.key] ?? '', (val) => set(field.key, val), id);
+                  return renderInput(field, f[field.key] ?? (field.type === 'photos' ? [] : ''), (val) => set(field.key, val), id);
                 })}
               </div>
             </section>

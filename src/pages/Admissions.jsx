@@ -4,16 +4,17 @@ import {
   motion, MotionConfig, useScroll, useTransform, useSpring, useReducedMotion, useMotionValue, useMotionTemplate
 } from 'framer-motion';
 import {
-  Phone, MessageCircle, Mail, Check, ArrowRight, ChevronRight, Clock, FileText, Send, RotateCcw, ClipboardList, Landmark, CreditCard, Sparkles
+  Phone, MessageCircle, Mail, Check, ArrowRight, ChevronRight, Clock,
+  FileText, Send, RotateCcw, ClipboardList, Landmark, CreditCard, ShieldCheck, AlertCircle, Smartphone, Award
 } from 'lucide-react';
-import { useSiteInfo, daysLabel } from '../lib/site';
+import { useSiteInfo, daysLabel, intl } from '../lib/site';
 import { usePage } from '../lib/content';
 import { pageDefaults } from '../lib/pageDefaults';
 import { Eyebrow, Reveal, usePageMeta } from '../components/ui';
 
 const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const ease = [0.22, 1, 0.36, 1];
-const inView = (i = 0) => ({ initial: { opacity: 0, y: 24 }, whileInView: { opacity: 1, y: 0 }, viewport: { once: true, margin: '-60px' }, transition: { duration: 0.8, delay: 0.1 * i, ease } });
+const inView = (i = 0) => ({ initial: { opacity: 0, y: 26 }, whileInView: { opacity: 1, y: 0 }, viewport: { once: true, margin: '-60px' }, transition: { duration: 0.8, delay: 0.08 * (i % 5), ease } });
 
 const css = `
 .sl{font-family:'Plus Jakarta Sans',system-ui,sans-serif}
@@ -28,6 +29,34 @@ html{scroll-behavior:smooth}
 .sl-in{animation:sl-in .45s cubic-bezier(.22,1,.36,1) both}
 @media (prefers-reduced-motion:reduce){.sl-in,.sl-dots{animation:none}}
 `;
+
+const boardersChecklist = [
+  'Casual wear — 2 sets (UGX 60,000)',
+  '10-litre jerrycan (01) and a bucket (01)',
+  'Bed sheets for girls — Light purple (02)',
+  'Bed sheets for boys — Light green (02)',
+  'Canvas shoes (01 pair)',
+  'A good blanket (01) & a good mattress (01)',
+  'A metallic case (01)',
+  'Sanitary pads for girls (03 dozen)',
+  'Knickers for girls (06) / Pants for boys (06)',
+  'Nail cutter (01)',
+  'Bathing soap — Big tablets (04)',
+  'Enough pocket money',
+  'Smart Digital ID Card (UGX 20,000/year)',
+];
+
+const dayPolicyItems = [
+  'Ream of papers', 'Sugar', 'Rice', 'Toilet papers',
+  'Church / mosque fee', 'Holiday package', 'Brooms', 'Scrubber', 'Book covers',
+];
+
+const boardingPolicyItems = [
+  'Ream of papers', 'Sugar', 'Rice', 'Shoe polish & brush', 'Toilet papers',
+  'Holiday package', 'Broom', 'Scrubber', 'Book covers', 'Vaseline',
+  'Washing soap', 'Toothpaste & toothbrush', 'Detergent powder', 'Sponge',
+  'Macrons', 'Hair trimming', 'Church / mosque fee',
+];
 
 const toMins = (t) => +t.slice(0, 2) * 60 + +t.slice(3);
 const fmt12 = (t) => { const h = +t.slice(0, 2); return `${h % 12 || 12}:${t.slice(3)} ${h < 12 ? 'am' : 'pm'}`; };
@@ -56,7 +85,7 @@ const normFees = (arr) => (Array.isArray(arr) ? arr : [])
 function LiveEyebrow({ n, children }) {
   return (
     <div className="flex items-center gap-3 text-xs font-bold uppercase tracking-[0.22em] text-brand-orange">
-      <span className="tabular-nums flex h-6 w-6 items-center justify-center rounded-full bg-brand-peach text-brand-orange">{n}</span>
+      <span className="tabular-nums flex h-7 w-7 items-center justify-center rounded-xl bg-brand-peach text-brand-orange shadow-xs font-bold">{n}</span>
       <span className="h-px w-10 origin-left bg-brand-orange/50" />
       <span className="inline-flex items-center gap-2">
         <span className="relative flex h-2 w-2">
@@ -71,10 +100,10 @@ function LiveEyebrow({ n, children }) {
 
 function Seg({ options, value, onChange, id, dark }) {
   return (
-    <div role="tablist" className={`inline-flex rounded-full p-1 ${dark ? 'bg-white/15' : 'bg-brand-green/10'}`}>
+    <div role="tablist" className={`inline-flex flex-wrap gap-1 rounded-2xl sm:rounded-full p-1.5 shadow-xs ${dark ? 'bg-white/15' : 'bg-brand-green/10'}`}>
       {options.map(([key, label]) => (
-        <button key={key} role="tab" aria-selected={value === key} onClick={() => onChange(key)} className="relative rounded-full px-5 py-2 text-sm font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange">
-          {value === key && <motion.span layoutId={id} transition={{ type: 'spring', bounce: 0.2, duration: 0.5 }} className={`absolute inset-0 rounded-full ${dark ? 'bg-white text-brand-green' : 'bg-brand-green text-white'}`} />}
+        <button key={key} role="tab" aria-selected={value === key} onClick={() => onChange(key)} className="relative rounded-xl sm:rounded-full px-5 py-2.5 text-xs sm:text-sm font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange">
+          {value === key && <motion.span layoutId={id} transition={{ type: 'spring', bounce: 0.2, duration: 0.45 }} className={`absolute inset-0 rounded-xl sm:rounded-full shadow-md ${dark ? 'bg-white text-brand-green' : 'bg-brand-green text-white'}`} />}
           <span className={`relative z-10 transition-colors ${value === key ? (dark ? 'text-brand-green' : 'text-white') : dark ? 'text-white' : 'text-brand-ink'}`}>{label}</span>
         </button>
       ))}
@@ -95,15 +124,32 @@ function Field({ label, error, children }) {
 export default function Admissions() {
   const site = useSiteInfo();
   const p = usePage('admissions', pageDefaults.admissions);
-  usePageMeta(`Admissions | ${site.fullName}`, `How to apply, 2025 school fees structure, Centenary Bank info, and online application at ${site.fullName}.`);
+  usePageMeta(`Admissions | ${site.fullName}`, `How to apply, school fees structure, Centenary & Opportunity Bank info, Smart Digital ID system, and online application at ${site.fullName}.`);
 
   const PHONE = site.phoneTel, PHONE_LABEL = site.phone, WHATSAPP = site.waNumber, EMAIL = site.email;
+  const PHONE2 = site.secondaryPhoneTel, PHONE2_LABEL = site.secondaryPhone;
+  const WA2 = intl(site.secondaryPhone || '');
   const schedule = site.hours;
 
+  const phoneLines = [
+    { label: PHONE_LABEL, tel: PHONE, tag: 'Primary line' },
+    PHONE2_LABEL ? { label: PHONE2_LABEL, tel: PHONE2, tag: 'Second line' } : null,
+  ].filter(Boolean);
+
+  const waLines = [
+    { label: PHONE_LABEL, wa: WHATSAPP, tag: 'WhatsApp line 1' },
+    PHONE2_LABEL && WA2 ? { label: PHONE2_LABEL, wa: WA2, tag: 'WhatsApp line 2' } : null,
+  ].filter(Boolean);
+
   const steps = Array.isArray(p.steps) ? p.steps.filter((s) => s && s.title) : [];
+  const boardersList = Array.isArray(p.boardersRequirements) && p.boardersRequirements.length
+    ? p.boardersRequirements
+    : parseLines(p.boardersRequirements || boardersChecklist.join('\n'));
+
   const reqTabs = [
-    { key: 'nursery', title: p.nurseryTitle || 'Nursery & Lower Primary', items: parseLines(p.nurseryRequirements) },
-    { key: 'primary', title: p.primaryTitle || 'Upper Primary', items: parseLines(p.primaryRequirements) },
+    { key: 'nursery', title: p.nurseryTitle || 'Nursery & P.1 – P.2', items: parseLines(p.nurseryRequirements) },
+    { key: 'primary', title: p.primaryTitle || 'Upper Primary (P.3 – P.7)', items: parseLines(p.primaryRequirements) },
+    { key: 'boarders', title: 'Boarders Checklist', items: boardersList },
   ].filter((t) => t.items.length > 0);
 
   const feeGroups = {
@@ -125,7 +171,7 @@ export default function Admissions() {
   const navItems = [
     steps.length ? ['steps', 'How to apply'] : null,
     reqTabs.length ? ['requirements', 'Requirements'] : null,
-    feeTabs.length ? ['fees', '2025 Fees & Bank'] : null,
+    feeTabs.length ? ['fees', 'Fees & Bank'] : null,
     ['contact', 'Contact & hours'],
     ['apply', 'Apply online'],
   ].filter(Boolean);
@@ -158,7 +204,6 @@ export default function Admissions() {
   const activeFeeKey = feeGroups[feeTab]?.length ? feeTab : (feeTabs[0]?.[0] || 'day');
   const activeFees = feeGroups[activeFeeKey] || [];
 
-  // Application form state
   const [step, setStep] = useState(0);
   const [sent, setSent] = useState(false);
   const [errs, setErrs] = useState({});
@@ -207,16 +252,16 @@ export default function Admissions() {
                 {p.heroText}
               </motion.p>
               <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.55, ease }} className="mt-8 flex flex-wrap gap-3">
-                <button onClick={() => go('apply')} className="sl-sheen inline-flex items-center gap-2 bg-brand-orange hover:bg-brand-darkOrange text-white px-7 py-3.5 text-base font-bold shadow-lg transition-all hover:-translate-y-0.5">
+                <button onClick={() => go('apply')} className="sl-sheen inline-flex items-center gap-2 rounded-full bg-brand-orange hover:bg-brand-darkOrange text-white px-7 py-3.5 text-base font-bold shadow-lg transition-all hover:-translate-y-0.5">
                   Apply online <ArrowRight size={17} />
                 </button>
-                <a href={`tel:${PHONE}`} className="inline-flex items-center gap-2 border border-white/40 hover:bg-white/10 text-white px-6 py-3.5 text-base font-semibold transition-colors">
+                <a href={`tel:${PHONE}`} className="inline-flex items-center gap-2 rounded-full border border-white/40 hover:bg-white/10 text-white px-6 py-3.5 text-base font-semibold transition-colors">
                   <Phone size={17} /> Call {PHONE_LABEL}
                 </a>
               </motion.div>
             </div>
 
-            <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.85, delay: 0.45, ease }} className="lg:col-span-5 rounded-2xl border border-white/25 bg-white/10 backdrop-blur-md p-6">
+            <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.85, delay: 0.45, ease }} className="lg:col-span-5 rounded-3xl border border-white/25 bg-white/10 backdrop-blur-md p-6 shadow-xl">
               <p className="inline-flex items-center gap-2 rounded-full bg-brand-gold text-brand-ink px-3.5 py-1 text-xs font-bold uppercase tracking-[0.16em]">
                 <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full rounded-full bg-brand-orange opacity-75 animate-ping" /><span className="relative inline-flex h-2 w-2 rounded-full bg-brand-orange" /></span>
                 Registration is open
@@ -232,7 +277,7 @@ export default function Admissions() {
         </section>
 
         {/* STICKY QUICK GUIDE */}
-        <div className="sticky top-[var(--nav-h,84px)] z-40 border-b border-brand-green/10 bg-brand-cream/95 backdrop-blur-md">
+        <div className="sticky top-[var(--nav-h,84px)] z-40 border-b border-brand-green/10 bg-brand-cream/95 backdrop-blur-md shadow-xs">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center gap-2 overflow-x-auto py-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {navItems.map(([id, label]) => (
               <button key={id} onClick={() => go(id)} aria-current={spy === id ? 'true' : undefined} className={`relative shrink-0 rounded-full px-4 py-2 text-sm font-bold transition-colors focus:outline-none ${spy === id ? 'text-white' : 'text-brand-ink hover:text-brand-green'}`}>
@@ -245,13 +290,13 @@ export default function Admissions() {
 
         {/* 01 STEPS WITH ANIMATED ARROWS */}
         {steps.length > 0 && (
-          <section id="steps" className="scroll-mt-36 py-16 lg:py-24">
+          <section id="steps" className="scroll-mt-36 py-20 lg:py-28">
             <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
               <LiveEyebrow n="01">How to apply</LiveEyebrow>
               <h2 className="disp mt-3 text-3xl md:text-5xl font-semibold text-brand-green leading-tight">Simple steps to join {site.schoolName}</h2>
               <div className="mt-12 grid md:grid-cols-5 gap-6">
                 {steps.map((s, i) => (
-                  <motion.div key={`${s.title}-${i}`} {...inView(i)} className="relative rounded-3xl bg-white border border-brand-green/15 p-6 shadow-sm flex flex-col justify-between group hover:border-brand-orange transition-all">
+                  <motion.div key={`${s.title}-${i}`} {...inView(i)} className="relative rounded-3xl bg-white border border-brand-green/15 p-6 shadow-md flex flex-col justify-between group hover:border-brand-orange hover:shadow-xl transition-all">
                     <div>
                       <div className="flex items-center justify-between">
                         <span className="disp flex h-11 w-11 items-center justify-center rounded-2xl bg-brand-orange text-white text-lg font-bold shadow-md">
@@ -275,41 +320,85 @@ export default function Admissions() {
 
         {/* 02 REQUIREMENTS (Warm Apricot Cream - Zero Whiteness!) */}
         {activeReq && (
-          <section id="requirements" className="scroll-mt-36 bg-brand-peach py-16 lg:py-24 border-y border-brand-green/10">
-            <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-12 gap-10 lg:gap-16 items-start">
-              <div className="lg:col-span-5">
-                <LiveEyebrow n="02">What to bring</LiveEyebrow>
-                <h2 className="disp mt-3 text-3xl md:text-4xl font-semibold text-brand-green leading-tight">Application & material requirements</h2>
-                <p className="mt-4 text-base text-[#4A5D52] leading-relaxed">Admission / interview fee is **UGX 22,000**. Choose your section to review exercise books, uniforms, and items.</p>
-                {reqTabs.length > 1 && (
-                  <div className="mt-7"><Seg id="req" value={activeReq.key} onChange={setReqTab} options={reqTabs.map((t) => [t.key, t.title])} /></div>
-                )}
+          <section id="requirements" className="scroll-mt-36 bg-brand-peach py-20 lg:py-28 border-y border-brand-green/10">
+            <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-14">
+              <div className="grid lg:grid-cols-12 gap-10 lg:gap-16 items-start">
+                <div className="lg:col-span-5">
+                  <LiveEyebrow n="02">What to bring</LiveEyebrow>
+                  <h2 className="disp mt-3 text-3xl md:text-4xl font-semibold text-brand-green leading-tight">School & material requirements</h2>
+                  <p className="mt-4 text-base text-[#4A5D52] leading-relaxed">
+                    Admission / interview fee is <strong>UGX 22,000</strong>. Choose a tab to view stationery, uniforms, or the full <strong>Boarders Checklist</strong>.
+                  </p>
+                  {reqTabs.length > 1 && (
+                    <div className="mt-7"><Seg id="req" value={activeReq.key} onChange={setReqTab} options={reqTabs.map((t) => [t.key, t.title])} /></div>
+                  )}
+                </div>
+                <div className="lg:col-span-7">
+                  <ul key={activeReq.key} className="sl-in divide-y divide-brand-green/10 rounded-3xl bg-brand-cream border border-brand-green/15 p-6 sm:p-9 shadow-lg">
+                    {activeReq.items.map((r) => (
+                      <li key={r} className="flex items-start gap-4 py-3.5">
+                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-orange text-white mt-0.5"><Check size={14} strokeWidth={3} /></span>
+                        <span className="text-base text-brand-ink leading-relaxed">{r}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               </div>
-              <div className="lg:col-span-7">
-                <ul key={activeReq.key} className="sl-in divide-y divide-brand-green/10 rounded-3xl bg-brand-cream border border-brand-green/15 p-6 sm:p-8 shadow-md">
-                  {activeReq.items.map((r, i) => (
-                    <li key={r} className="flex items-start gap-4 py-3.5">
-                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-orange text-white mt-0.5"><Check size={14} strokeWidth={3} /></span>
-                      <span className="text-base text-brand-ink leading-relaxed">{r}</span>
-                    </li>
-                  ))}
-                </ul>
+
+              {/* POLICY PACKAGE BREAKDOWN */}
+              <div className="pt-6 border-t border-brand-green/15">
+                <span className="text-xs font-bold uppercase tracking-[0.18em] text-brand-orange block">School Policy Requirements (Paid on Reporting Date)</span>
+                <h3 className="disp mt-1.5 text-2xl sm:text-3xl font-semibold text-brand-green">What the Policy Package Covers</h3>
+                <div className="mt-6 grid md:grid-cols-2 gap-6">
+                  <div className="rounded-3xl bg-brand-cream border border-brand-green/15 p-7 sm:p-8 shadow-md">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-brand-green/10">
+                      <h4 className="disp text-xl font-semibold text-brand-green">Day Scholars</h4>
+                      <span className="disp rounded-full bg-brand-orange text-white px-4 py-1 text-base font-bold">UGX 73,000</span>
+                    </div>
+                    <p className="mt-3 text-sm text-[#4A5D52]">Paid on the reporting date for all shared school requirements:</p>
+                    <ul className="mt-4 flex flex-wrap gap-2">
+                      {dayPolicyItems.map((it) => (
+                        <li key={it} className="rounded-full bg-white border border-brand-green/15 px-3.5 py-1.5 text-xs sm:text-sm font-medium text-brand-ink">{it}</li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <div className="rounded-3xl bg-brand-green text-white p-7 sm:p-8 shadow-xl">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-white/15">
+                      <h4 className="disp text-xl font-semibold text-white">Boarding Pupils</h4>
+                      <span className="disp rounded-full bg-brand-gold text-brand-ink px-4 py-1 text-base font-bold">UGX 140,000</span>
+                    </div>
+                    <p className="mt-3 text-sm text-emerald-50/90">Paid on the reporting date for shared school & personal care items:</p>
+                    <ul className="mt-4 flex flex-wrap gap-2">
+                      {boardingPolicyItems.map((it) => (
+                        <li key={it} className="rounded-full bg-white/15 border border-white/15 px-3.5 py-1.5 text-xs sm:text-sm font-medium text-white">{it}</li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
               </div>
             </div>
           </section>
         )}
 
-        {/* 03 2025 FEES & BANK DETAILS */}
+        {/* 03 FEES, SMART DIGITAL ID & BANK DETAILS */}
         {feeTabs.length > 0 && (
-          <section id="fees" className="scroll-mt-36 bg-white py-16 lg:py-24">
+          <section id="fees" className="scroll-mt-36 bg-white py-20 lg:py-28">
             <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-              <LiveEyebrow n="03">2025 Fees Structure</LiveEyebrow>
+              <LiveEyebrow n="03">Fees Structure & Smart ID</LiveEyebrow>
               <div className="mt-3 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
                 <h2 className="disp text-3xl md:text-5xl font-semibold text-brand-green leading-tight max-w-xl">School fees & banking details</h2>
                 {feeTabs.length > 1 && <Seg id="fee" value={activeFeeKey} onChange={setFeeTab} options={feeTabs} />}
               </div>
 
-              <div className="mt-10 overflow-hidden rounded-3xl bg-brand-cream border border-brand-green/15 shadow-xl">
+              <div className="mt-8 rounded-2xl bg-brand-peach border border-brand-orange/30 p-5 flex items-start gap-3.5 shadow-sm">
+                <AlertCircle className="w-5 h-5 text-brand-orange shrink-0 mt-0.5" />
+                <p className="text-sm sm:text-base text-brand-ink leading-relaxed">
+                  <strong>40% Fees Policy:</strong> Pupils are required to pay at least <strong>40% of school fees</strong> at the beginning of the term. If you face hardship paying 40%, please contact school management physically at the office <strong>two weeks before Term One begins</strong>.
+                </p>
+              </div>
+
+              <div className="mt-8 overflow-hidden rounded-3xl bg-brand-cream border border-brand-green/15 shadow-2xl">
                 <ul key={activeFeeKey} className="sl-in divide-y divide-brand-green/10">
                   {activeFees.map((r, i) => (
                     <li key={`${r.label}-${i}`} className="flex flex-col gap-2 px-6 py-5 sm:flex-row sm:items-center sm:justify-between md:px-8 hover:bg-brand-mint/40 transition-colors">
@@ -324,9 +413,62 @@ export default function Admissions() {
 
               {p.feeNote && <p className="mt-4 text-sm text-[#4A5D52] leading-relaxed">{p.feeNote}</p>}
 
+              {/* SMART CARD INTELLIGENCE — DIGITAL ID & ATTENDANCE SMS SYSTEM */}
+              <div className="mt-12 rounded-3xl border border-brand-green/20 bg-brand-mint p-7 sm:p-9 shadow-xl">
+                <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-brand-green/15">
+                  <div>
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.18em] text-brand-orange">
+                      <ShieldCheck size={15} /> Smart Card Intelligence
+                    </span>
+                    <h3 className="disp mt-1 text-2xl sm:text-3xl font-semibold text-brand-green">
+                      Smart Digital ID & Attendance System
+                    </h3>
+                  </div>
+                  <span className="rounded-full bg-brand-green text-white px-4 py-1.5 text-xs font-bold shadow-xs">
+                    Safe & Automated Attendance
+                  </span>
+                </div>
+
+                <p className="mt-4 text-base text-[#3E5046] leading-relaxed">
+                  To protect every learner and keep exact arrival and departure logs, pupils use a <strong>Smart Digital ID Card</strong> at school (valid for the entire year until moving to the next class):
+                </p>
+
+                <div className="mt-6 grid md:grid-cols-2 gap-5">
+                  <div className="rounded-2xl bg-white border border-brand-green/15 p-6 shadow-sm">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <b className="disp text-lg text-brand-green">Day Scholars</b>
+                      <span className="rounded-full bg-brand-peach text-brand-orange px-3.5 py-1 text-xs font-bold">
+                        UGX 20,000/yr + 10,000/term
+                      </span>
+                    </div>
+                    <p className="mt-3 text-sm text-[#4A5D52] leading-relaxed">
+                      Pupils scan at the gate in the morning and evening. Parents receive <strong>instant SMS alerts</strong> confirming safe arrival and departure, while the school keeps exact time records.
+                    </p>
+                    <p className="mt-3.5 text-xs font-bold text-brand-ink">
+                      Card: UGX 20,000 per year · SMS & Maintenance: UGX 10,000 per term
+                    </p>
+                  </div>
+
+                  <div className="rounded-2xl bg-white border border-brand-green/15 p-6 shadow-sm">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <b className="disp text-lg text-brand-green">Boarding Section</b>
+                      <span className="rounded-full bg-brand-mint text-brand-green px-3.5 py-1 text-xs font-bold">
+                        UGX 20,000/yr only
+                      </span>
+                    </div>
+                    <p className="mt-3 text-sm text-[#4A5D52] leading-relaxed">
+                      Boarders use their Smart Digital ID Cards for fast, accurate digital roll-call and attendance tracking on campus—replacing manual paper registers.
+                    </p>
+                    <p className="mt-3.5 text-xs font-bold text-brand-ink">
+                      Card: UGX 20,000 per year · No termly SMS fee
+                    </p>
+                  </div>
+                </div>
+              </div>
+
               {/* Bank Deposit Cards */}
-              <div className="mt-12 grid md:grid-cols-2 gap-6">
-                <div className="rounded-3xl bg-brand-green text-white p-7 sm:p-8 shadow-lg relative overflow-hidden flex flex-col justify-between">
+              <div className="mt-10 grid md:grid-cols-2 gap-6">
+                <div className="rounded-3xl bg-brand-green text-white p-7 sm:p-9 shadow-xl relative overflow-hidden flex flex-col justify-between">
                   <div className="sl-dots pointer-events-none absolute inset-0 opacity-[0.12]" aria-hidden="true" />
                   <div className="relative">
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-gold text-brand-ink px-3 py-1 text-xs font-bold uppercase tracking-wider">
@@ -336,21 +478,22 @@ export default function Admissions() {
                     <ul className="mt-5 space-y-2 text-sm sm:text-base text-emerald-50">
                       <li><b>Account Name:</b> ST. LUCIA LEARNING CENTRE</li>
                       <li><b>Account Number:</b> <span className="text-brand-gold font-mono font-bold text-lg">9020392019</span></li>
-                      <li><b>Branch:</b> Mityana Branch</li>
+                      <li><b>Payment Method:</b> Bank deposit or School Pay Code</li>
                     </ul>
                   </div>
                 </div>
 
-                <div className="rounded-3xl bg-brand-cream border border-brand-green/20 p-7 sm:p-8 shadow-sm flex flex-col justify-between">
+                <div className="rounded-3xl bg-brand-cream border border-brand-green/20 p-7 sm:p-9 shadow-md flex flex-col justify-between">
                   <div>
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-peach text-brand-orange px-3 py-1 text-xs font-bold uppercase tracking-wider">
-                      <CreditCard size={14} /> Policy & Requirements Package
+                      <CreditCard size={14} /> Policy Package Payments
                     </span>
                     <h3 className="disp mt-4 text-2xl font-semibold text-brand-green">Opportunity Bank & School Pay</h3>
-                    <ul className="mt-5 space-y-2 text-sm sm:text-base text-brand-ink">
+                    <ul className="mt-5 space-y-2.5 text-sm sm:text-base text-brand-ink">
                       <li><b>Opportunity Bank A/C:</b> <span className="text-brand-orange font-mono font-bold text-lg">1203320081116</span></li>
-                      <li><b>Policy Package Fee:</b> UGX 50,000 (Day) / UGX 105,000 (Boarders)</li>
-                      <li><b>School Pay Code:</b> Available at school office / bank slip.</li>
+                      <li><b>Day Scholars Policy:</b> UGX 73,000 on reporting date</li>
+                      <li><b>Boarders Policy:</b> UGX 140,000 on reporting date</li>
+                      <li><b>School Pay:</b> Supported using your child’s student number.</li>
                     </ul>
                   </div>
                 </div>
@@ -359,26 +502,66 @@ export default function Admissions() {
           </section>
         )}
 
-        {/* 04 CONTACT AND HOURS */}
-        <section id="contact" className="scroll-mt-36 py-16 lg:py-24 bg-brand-peach border-y border-brand-green/10">
+        {/* 04 CONTACT AND HOURS (TWO SEPARATE CLICKABLE NUMBERS ON BOTH CARDS!) */}
+        <section id="contact" className="scroll-mt-36 py-16 lg:py-28 bg-brand-peach border-y border-brand-green/10">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
             <LiveEyebrow n="04">Contact and hours</LiveEyebrow>
             <h2 className="disp mt-3 text-3xl md:text-5xl font-semibold text-brand-green leading-tight">Talk to our admissions team</h2>
             <div className="mt-12 grid gap-6 lg:grid-cols-12">
               <div className="grid gap-6 lg:col-span-5">
-                <motion.a {...inView()} href={`tel:${PHONE}`} className="group relative overflow-hidden rounded-3xl bg-brand-green p-7 text-white shadow-xl">
-                  <Phone className="h-6 w-6 text-brand-gold" />
-                  <p className="mt-4 text-[11px] font-bold uppercase tracking-[0.2em] text-emerald-100">Admissions hotline</p>
-                  <p className="disp mt-1 text-3xl font-semibold text-white">{PHONE_LABEL}</p>
-                  <span className="mt-4 inline-flex items-center gap-2 text-sm font-bold group-hover:gap-3 transition-all text-brand-gold">Call now <ArrowRight size={16} /></span>
-                </motion.a>
-                <motion.a {...inView(1)} href={`https://wa.me/${WHATSAPP}`} target="_blank" rel="noreferrer" className="group rounded-3xl border border-brand-green/20 bg-brand-cream p-7 hover:shadow-xl transition-shadow">
-                  <MessageCircle className="h-6 w-6 text-[#25D366]" />
-                  <p className="mt-4 text-[11px] font-bold uppercase tracking-[0.2em] text-[#4A5D52]">WhatsApp admissions</p>
-                  <p className="disp mt-1 text-3xl font-semibold text-brand-green">Chat instantly</p>
-                  <span className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-brand-orange group-hover:gap-3 transition-all">Open WhatsApp <ArrowRight size={16} /></span>
-                </motion.a>
+                <motion.div {...inView()} className="rounded-3xl bg-brand-green p-7 text-white shadow-xl">
+                  <div className="flex items-center gap-2.5 text-brand-gold">
+                    <Phone className="h-5 w-5" />
+                    <p className="text-[11px] font-bold uppercase tracking-[0.2em]">Admissions Hotline</p>
+                  </div>
+                  <p className="mt-1.5 text-sm text-emerald-100">Tap a number to call directly:</p>
+                  <div className="mt-4 space-y-2.5">
+                    {phoneLines.map((line) => (
+                      <a
+                        key={line.tel}
+                        href={`tel:${line.tel}`}
+                        className="group flex items-center justify-between gap-3 rounded-2xl bg-white/12 hover:bg-brand-orange border border-white/20 px-4 py-3.5 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-gold"
+                      >
+                        <div>
+                          <span className="disp block text-xl sm:text-2xl font-semibold text-white leading-tight">{line.label}</span>
+                          <span className="text-[11px] font-medium text-emerald-100/90 group-hover:text-white/90">{line.tag}</span>
+                        </div>
+                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white/15 group-hover:bg-white/25 px-3 py-1.5 text-xs font-bold text-white">
+                          Call <ArrowRight size={13} />
+                        </span>
+                      </a>
+                    ))}
+                  </div>
+                </motion.div>
+
+                <motion.div {...inView(1)} className="rounded-3xl border border-brand-green/20 bg-brand-cream p-7 shadow-sm">
+                  <div className="flex items-center gap-2.5 text-[#1FAF5B]">
+                    <MessageCircle className="h-5 w-5" />
+                    <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#4A5D52]">WhatsApp Admissions</p>
+                  </div>
+                  <p className="mt-1.5 text-sm text-[#4A5D52]">Choose a number to chat on WhatsApp:</p>
+                  <div className="mt-4 space-y-2.5">
+                    {waLines.map((line) => (
+                      <a
+                        key={line.wa}
+                        href={`https://wa.me/${line.wa}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="group flex items-center justify-between gap-3 rounded-2xl bg-white hover:bg-[#1FAF5B] border border-brand-green/15 hover:border-[#1FAF5B] px-4 py-3.5 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1FAF5B]"
+                      >
+                        <div>
+                          <span className="disp block text-xl font-semibold text-brand-green group-hover:text-white leading-tight">{line.label}</span>
+                          <span className="text-[11px] font-medium text-[#4A5D52] group-hover:text-white/90">{line.tag}</span>
+                        </div>
+                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-brand-mint group-hover:bg-white/20 px-3 py-1.5 text-xs font-bold text-brand-green group-hover:text-white">
+                          Chat <ArrowRight size={13} />
+                        </span>
+                      </a>
+                    ))}
+                  </div>
+                </motion.div>
               </div>
+
               <motion.div {...inView(1)} className="rounded-3xl border border-brand-green/15 bg-white p-7 lg:col-span-7 flex flex-col justify-between shadow-sm">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <h3 className="disp text-2xl font-semibold text-brand-green">Registration hours</h3>
@@ -422,7 +605,7 @@ export default function Admissions() {
                 <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} className="py-8 text-center">
                   <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-brand-green text-white"><Check size={30} strokeWidth={3} /></span>
                   <h3 className="disp mt-5 text-2xl font-semibold text-brand-green">Thank you, {f.parent.split(' ')[0]}</h3>
-                  <p className="mx-auto mt-2 max-w-sm text-base text-[#4A5D52]">Your application for {f.child} is ready to send. If WhatsApp or email did not open automatically, use the buttons below or call {PHONE_LABEL}.</p>
+                  <p className="mx-auto mt-2 max-w-sm text-base text-[#4A5D52]">Your application for {f.child} is ready to send. If WhatsApp or email did not open automatically, use the buttons below or call {PHONE_LABEL}{PHONE2_LABEL ? ` / ${PHONE2_LABEL}` : ''}.</p>
                   <div className="mt-6 flex flex-wrap justify-center gap-3">
                     <a href={waLink} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-full bg-[#25D366] px-6 py-3 text-sm font-bold text-white hover:bg-[#1EBE5D] transition-colors"><MessageCircle size={16} /> Open WhatsApp</a>
                     <button onClick={reset} className="inline-flex items-center gap-2 rounded-full border border-stone-300 px-5 py-3 text-sm font-semibold hover:bg-stone-50 transition-colors"><RotateCcw size={15} /> New application</button>

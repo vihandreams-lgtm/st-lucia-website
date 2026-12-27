@@ -9,7 +9,8 @@ import {
   Phone, ChevronRight, Star, X, Calendar, CheckCircle2, GraduationCap
 } from 'lucide-react';
 import { useSiteInfo } from '../lib/site';
-import { useContent } from '../lib/content';
+import { useContent, usePage } from '../lib/content';
+import { pageDefaults } from '../lib/pageDefaults';
 import { cdn } from '../lib/cloudinary';
 import { Eyebrow, Photo, Reveal, Wave, usePageMeta } from '../components/ui';
 
@@ -219,6 +220,7 @@ function AliveText({ text, className = '', minOpacity = 0.3 }) {
 
 export default function Academics() {
   const site = useSiteInfo();
+  const plePage = usePage('ple', pageDefaults.ple);
   usePageMeta(
     `P.L.E. Results & Pioneers | ${site.fullName}`,
     `Discover the story of ${site.fullName}'s P.L.E. performance (UNEB Centre No. ${site.unebCentre}), our 2021 Pioneers, and their O-Level progress.`
@@ -337,6 +339,8 @@ export default function Academics() {
   }, [pioneersList, pioneerFilter, pioneerSearch]);
 
   const previewRows = activeCohort ? activeCohort.rows.slice(0, 6) : [];
+  const heroPhoto = cdn(plePage.heroPhoto || img('photo-1577896851231-70ef18881754', 900), 900);
+  const ctaPhoto = cdn(plePage.ctaPhoto || img('photo-1427504494785-3a9ca7044f45', 1200), 1200);
 
   return (
     <MotionConfig reducedMotion="user">
@@ -345,7 +349,7 @@ export default function Academics() {
 
       <div className="sl bg-brand-peach text-brand-ink overflow-x-clip">
 
-        {/* 1. STORYBOOK HERO */}
+        {/* 1. STORYBOOK HERO (editable plePage.heroPhoto) */}
         <section onMouseMove={onHeroMove} className="relative bg-brand-green text-white pt-32 lg:pt-36 pb-20 lg:pb-28 overflow-hidden">
           <motion.div style={{ y: dotsShift }} className="sl-dots pointer-events-none absolute -inset-y-24 inset-x-0 opacity-[0.18]" aria-hidden="true" />
           <motion.div style={{ background: heroSpot }} className="pointer-events-none absolute inset-0" aria-hidden="true" />
@@ -388,7 +392,7 @@ export default function Academics() {
                 <Photo
                   loading="eager"
                   fetchPriority="high"
-                  src={img('photo-1577896851231-70ef18881754', 900)}
+                  src={heroPhoto}
                   alt={`${site.fullName} pupils`}
                   icon={Trophy}
                   className="w-full h-full object-cover"
@@ -733,10 +737,10 @@ export default function Academics() {
           </div>
         </section>
 
-        {/* 4. ATMOSPHERIC PHOTO CTA (Lazy-loaded, zero bg-fixed scroll lag on phones) */}
+        {/* 4. ATMOSPHERIC PHOTO CTA (editable plePage.ctaPhoto) */}
         <section className="relative py-24 lg:py-32 text-white px-4 overflow-hidden bg-brand-darkGreen">
           <img
-            src={img('photo-1427504494785-3a9ca7044f45', 1200)}
+            src={ctaPhoto}
             alt=""
             loading="lazy"
             decoding="async"

@@ -30,32 +30,12 @@ const css = `
 @media (prefers-reduced-motion:reduce){.sl-dots,.sl-float,.sl-wave{animation:none}}
 `;
 
-const img = (id, w = 960) => cdn(`https://images.unsplash.com/${id}?q=80&w=${w}&auto=format&fit=crop`, w);
 const hide = (e) => { e.currentTarget.style.visibility = 'hidden'; };
 
 const initialsOf = (name) =>
   String(name || '').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || 'SL';
 
 const teacherIcons = { kg: Baby, class: GraduationCap, co: Trophy };
-
-const P = {
-  hero: 'photo-1580582932707-520aed937b7b',
-  band: 'photo-1456513080510-7bf3a84b82f8',
-  values: 'photo-1497633762265-9d179a990aa6',
-  cta: 'photo-1503676260728-1c00da094a0b',
-  vision: 'photo-1509062522246-3755977927d7',
-  story2: 'photo-1427504494785-3a9ca7044f45',
-};
-
-const schoolObjectives = [
-  { title: 'Early Years Foundation (Ages 3–5)', text: 'Improve the psychomotor and social development of younger children aged 3–5 years for the intellectual requirements of primary education.', photo: 'photo-1503676260728-1c00da094a0b' },
-  { title: 'Science & Technology Focus', text: 'Provide affordable quality education to the community focusing on science and technology as stipulated in the National Curriculum of Uganda.', photo: 'photo-1581726690015-c9861fa5057f' },
-  { title: 'Local Resources & Applied Skills', text: 'Increase pupils’ abilities, knowledge, skills, and competencies in the learning process by making creative use of locally available resources.', photo: 'photo-1509062522246-3755977927d7' },
-  { title: 'Safeguarding Children’s Rights', text: 'Provide and safeguard children’s rights and life with dignity, attentive supervision, and moral care.', photo: 'photo-1427504494785-3a9ca7044f45' },
-  { title: 'Employment & Educator Growth', text: 'Promote and increase meaningful employment opportunities for dedicated Ugandan teachers and school support staff.', photo: 'photo-1577896851231-70ef18881754' },
-  { title: 'Prepared for a Global Society', text: 'Prepare every learner with the confidence, communication, and adaptability needed for the challenges of a global society.', photo: 'photo-1522202176988-66273c2fd55f' },
-  { title: 'Community & Vulnerable Support', text: 'Lobby and mobilise support and resources for improving the lives and education of vulnerable children and families.', photo: 'photo-1588075592446-265fd1e6e76f' },
-];
 
 const pupilSkills = [
   ['Life skills', 'Everyday habits, from hygiene and swimming to poultry care.', Waves],
@@ -84,7 +64,7 @@ function BgPhoto({ src, progress, strength = 8, eager = false }) {
   const y = useTransform(progress, [0, 1], reduce ? ['0%', '0%'] : [`-${strength}%`, `${strength}%`]);
   return (
     <motion.div style={{ y }} className="absolute -inset-y-[12%] inset-x-0" aria-hidden="true">
-      <img src={src} alt="" loading={eager ? 'eager' : 'lazy'} decoding="async" onError={hide} className="w-full h-full object-cover scale-105" />
+      {src && <img src={src} alt="" loading={eager ? 'eager' : 'lazy'} decoding="async" onError={hide} className="w-full h-full object-cover scale-105" />}
     </motion.div>
   );
 }
@@ -124,6 +104,10 @@ export default function About() {
     site.curriculum && { icon: BookOpen, label: 'Curriculum', text: site.curriculum },
   ].filter(Boolean);
 
+  const schoolObjectives = Array.isArray(p.objectives) && p.objectives.length
+    ? p.objectives
+    : pageDefaults.about.objectives;
+
   const values = Array.isArray(p.values) ? p.values : [];
   const leaders = (Array.isArray(p.leaders) ? p.leaders : []).map((ld) => {
     const roleLower = String(ld.role || '').toLowerCase();
@@ -136,6 +120,8 @@ export default function About() {
   const mottoWords = String(site.motto || 'Strive to Excel').trim().split(/\s+/).filter(Boolean);
 
   const [activeObj, setActiveObj] = useState(0);
+  const safeObjIdx = schoolObjectives.length ? Math.min(activeObj, schoolObjectives.length - 1) : 0;
+
   useEffect(() => {
     const els = schoolObjectives.map((_, i) => document.getElementById(`obj-${i}`)).filter(Boolean);
     if (!els.length) return undefined;
@@ -145,7 +131,7 @@ export default function About() {
     );
     els.forEach((el) => io.observe(el));
     return () => io.disconnect();
-  }, []);
+  }, [schoolObjectives.length]);
 
   const { scrollYProgress } = useScroll();
   const bar = useSpring(scrollYProgress, { stiffness: 120, damping: 30 });
@@ -165,9 +151,9 @@ export default function About() {
       <motion.div style={{ scaleX: bar }} className="fixed top-0 inset-x-0 h-[3px] origin-left bg-brand-orange z-[60]" aria-hidden="true" />
       <div className="sl bg-[#FAF7F2] text-[#112118] overflow-x-clip">
 
-        {/* 1. HERO */}
+        {/* 1. HERO (editable p.heroPhoto) */}
         <section ref={heroRef} onMouseMove={onMove} className="relative bg-brand-green text-white pt-28 sm:pt-32 lg:pt-36 pb-28 lg:pb-36 overflow-hidden">
-          <BgPhoto src={img(P.hero, 1200)} progress={heroP} strength={6} eager />
+          <BgPhoto src={cdn(p.heroPhoto, 1200)} progress={heroP} strength={6} eager />
           <div className="absolute inset-0 bg-gradient-to-br from-brand-green/90 via-brand-green/70 to-brand-green/40" aria-hidden="true" />
           <motion.div style={{ background: spot }} className="absolute inset-0 pointer-events-none" aria-hidden="true" />
           <div className="sl-float absolute right-[8%] top-28 w-14 h-14 sm:w-16 sm:h-16 rounded-full border border-brand-gold/60" aria-hidden="true" />
@@ -215,7 +201,7 @@ export default function About() {
           <WaveDivider />
         </section>
 
-        {/* 01 BACKGROUND & HISTORY */}
+        {/* 01 BACKGROUND & HISTORY (editable p.welcomePhoto & p.storySmallPhoto) */}
         <section className="py-16 lg:py-28 bg-[#FAF7F2]">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-12 gap-14 lg:gap-16 items-center">
             <div className="lg:col-span-5 relative pb-8 sm:pb-0">
@@ -224,7 +210,9 @@ export default function About() {
               <div className="sl-float absolute -top-5 -right-2 sm:-right-5 grid place-items-center h-24 w-24 rounded-full bg-brand-gold text-[#112118] shadow-xl text-center leading-tight">
                 <span><b className="disp block text-xl">Est.</b><b className="disp block text-2xl">{site.foundedYear || '2013'}</b></span>
               </div>
-              <img src={img(P.story2, 480)} alt="" loading="lazy" decoding="async" onError={hide} className="sl-float hidden sm:block absolute -bottom-8 -right-5 w-36 lg:w-48 aspect-square object-cover rounded-2xl border-4 border-[#FAF7F2] shadow-xl" />
+              {p.storySmallPhoto && (
+                <img src={cdn(p.storySmallPhoto, 480)} alt="" loading="lazy" decoding="async" onError={hide} className="sl-float hidden sm:block absolute -bottom-8 -right-5 w-36 lg:w-48 aspect-square object-cover rounded-2xl border-4 border-[#FAF7F2] shadow-xl" />
+              )}
             </div>
 
             <motion.div {...inView(1)} className="lg:col-span-7">
@@ -252,7 +240,7 @@ export default function About() {
           </div>
         </section>
 
-        {/* 02 MISSION | 03 VISION */}
+        {/* 02 MISSION | 03 VISION (editable p.visionPhoto) */}
         <section ref={visRef} className="grid md:grid-cols-2">
           <motion.article {...slide(-1)} className="bg-[#FAF7F2] p-8 sm:p-14 lg:p-20 flex flex-col justify-between">
             <div>
@@ -270,7 +258,7 @@ export default function About() {
           </motion.article>
 
           <motion.article {...slide(1)} className="relative bg-brand-green text-white p-8 sm:p-14 lg:p-20 overflow-hidden flex flex-col justify-between">
-            <BgPhoto src={img(P.vision, 900)} progress={visP} strength={6} />
+            <BgPhoto src={cdn(p.visionPhoto, 900)} progress={visP} strength={6} />
             <div className="absolute inset-0 bg-gradient-to-br from-brand-green/85 to-brand-green/60" aria-hidden="true" />
             <div className="relative">
               <Eyebrow n="03" light>Our Vision</Eyebrow>
@@ -284,9 +272,9 @@ export default function About() {
           </motion.article>
         </section>
 
-        {/* 04 MOTTO */}
+        {/* 04 MOTTO (editable p.mottoPhoto) */}
         <section ref={bandRef} className="relative bg-brand-green text-white py-24 sm:py-32 lg:py-40 overflow-hidden">
-          <BgPhoto src={img(P.band, 1200)} progress={bandP} strength={10} />
+          <BgPhoto src={cdn(p.mottoPhoto, 1200)} progress={bandP} strength={10} />
           <div className="absolute inset-0 bg-brand-green/70" aria-hidden="true" />
           <WaveDivider />
           <motion.div className="relative text-center max-w-4xl mx-auto px-5 sm:px-6">
@@ -310,56 +298,74 @@ export default function About() {
           </motion.div>
         </section>
 
-        {/* 05 SEVEN COMMITMENTS */}
-        <section className="py-16 lg:py-28 bg-[#FAF7F2]">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-12 gap-10 lg:gap-16 items-start">
-            <div className="lg:col-span-5 lg:sticky lg:top-28">
-              <Eyebrow n="05">School Direction</Eyebrow>
-              <h2 className="disp mt-4 text-3xl sm:text-4xl lg:text-[2.5rem] font-semibold text-brand-green leading-[1.1]">
-                Seven commitments guiding every child’s growth
-              </h2>
+        {/* 05 SEVEN COMMITMENTS (all editable in p.objectives with individual photos) */}
+        {schoolObjectives.length > 0 && (
+          <section className="py-16 lg:py-28 bg-[#FAF7F2]">
+            <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-12 gap-10 lg:gap-16 items-start">
+              <div className="lg:col-span-5 lg:sticky lg:top-28">
+                <Eyebrow n="05">School Direction</Eyebrow>
+                <h2 className="disp mt-4 text-3xl sm:text-4xl lg:text-[2.5rem] font-semibold text-brand-green leading-[1.1]">
+                  Seven commitments guiding every child’s growth
+                </h2>
 
-              <div className="mt-6 flex items-center gap-4">
-                <span className="disp text-5xl font-semibold text-brand-orange tabular-nums">{String(activeObj + 1).padStart(2, '0')}</span>
-                <div className="flex-1">
-                  <span className="block text-xs font-bold uppercase tracking-[0.18em] text-[#4A5D52]">Objective {activeObj + 1} of 07</span>
-                  <div className="mt-2 h-[3px] w-full bg-brand-green/15 rounded-full overflow-hidden">
-                    <motion.div animate={{ width: `${((activeObj + 1) / schoolObjectives.length) * 100}%` }} transition={{ duration: 0.35, ease }} className="h-full bg-brand-orange rounded-full" />
+                <div className="mt-6 flex items-center gap-4">
+                  <span className="disp text-5xl font-semibold text-brand-orange tabular-nums">{String(safeObjIdx + 1).padStart(2, '0')}</span>
+                  <div className="flex-1">
+                    <span className="block text-xs font-bold uppercase tracking-[0.18em] text-[#4A5D52]">
+                      Objective {safeObjIdx + 1} of {String(schoolObjectives.length).padStart(2, '0')}
+                    </span>
+                    <div className="mt-2 h-[3px] w-full bg-brand-green/15 rounded-full overflow-hidden">
+                      <motion.div animate={{ width: `${((safeObjIdx + 1) / schoolObjectives.length) * 100}%` }} transition={{ duration: 0.35, ease }} className="h-full bg-brand-orange rounded-full" />
+                    </div>
                   </div>
+                </div>
+
+                <div className="relative mt-6 hidden lg:block aspect-[16/10] rounded-2xl overflow-hidden bg-brand-green/10 shadow-xl">
+                  <AnimatePresence mode="wait">
+                    {schoolObjectives[safeObjIdx]?.photo && (
+                      <motion.img
+                        key={`${safeObjIdx}-${schoolObjectives[safeObjIdx].photo}`}
+                        src={cdn(schoolObjectives[safeObjIdx].photo, 750)}
+                        alt={schoolObjectives[safeObjIdx].title}
+                        loading="lazy"
+                        decoding="async"
+                        onError={hide}
+                        initial={{ opacity: 0, scale: 1.08 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.6, ease }}
+                        className="absolute inset-0 w-full h-full object-cover"
+                      />
+                    )}
+                  </AnimatePresence>
                 </div>
               </div>
 
-              <div className="relative mt-6 hidden lg:block aspect-[16/10] rounded-2xl overflow-hidden bg-brand-green/10 shadow-xl">
-                <AnimatePresence mode="wait">
-                  <motion.img key={activeObj} src={img(schoolObjectives[activeObj].photo, 750)} alt={schoolObjectives[activeObj].title} loading="lazy" decoding="async" onError={hide}
-                    initial={{ opacity: 0, scale: 1.08 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.6, ease }}
-                    className="absolute inset-0 w-full h-full object-cover" />
-                </AnimatePresence>
-              </div>
+              <ol className="lg:col-span-7 divide-y divide-brand-green/15 border-y border-brand-green/15">
+                {schoolObjectives.map((obj, idx) => {
+                  const isCurrent = safeObjIdx === idx;
+                  return (
+                    <motion.li key={`${obj.title}-${idx}`} id={`obj-${idx}`} data-idx={idx} {...inView(0)} className="py-7 sm:py-9 grid grid-cols-12 gap-4 items-start">
+                      <span className={`disp col-span-2 text-2xl sm:text-3xl font-semibold tabular-nums transition-colors ${isCurrent ? 'text-brand-orange' : 'text-brand-green/35'}`}>{String(idx + 1).padStart(2, '0')}</span>
+                      <div className="col-span-10">
+                        <h3 className={`disp text-xl sm:text-2xl font-semibold transition-colors ${isCurrent ? 'text-brand-green' : 'text-[#112118]'}`}>{obj.title}</h3>
+                        <p className="mt-2.5 text-base sm:text-lg text-[#4A5D52] leading-relaxed">{obj.text}</p>
+                        {obj.photo && (
+                          <img src={cdn(obj.photo, 600)} alt="" loading="lazy" decoding="async" onError={hide} className="lg:hidden mt-4 w-full aspect-[16/9] object-cover rounded-xl" />
+                        )}
+                      </div>
+                    </motion.li>
+                  );
+                })}
+              </ol>
             </div>
+          </section>
+        )}
 
-            <ol className="lg:col-span-7 divide-y divide-brand-green/15 border-y border-brand-green/15">
-              {schoolObjectives.map((obj, idx) => {
-                const isCurrent = activeObj === idx;
-                return (
-                  <motion.li key={obj.title} id={`obj-${idx}`} data-idx={idx} {...inView(0)} className="py-7 sm:py-9 grid grid-cols-12 gap-4 items-start">
-                    <span className={`disp col-span-2 text-2xl sm:text-3xl font-semibold tabular-nums transition-colors ${isCurrent ? 'text-brand-orange' : 'text-brand-green/35'}`}>0{idx + 1}</span>
-                    <div className="col-span-10">
-                      <h3 className={`disp text-xl sm:text-2xl font-semibold transition-colors ${isCurrent ? 'text-brand-green' : 'text-[#112118]'}`}>{obj.title}</h3>
-                      <p className="mt-2.5 text-base sm:text-lg text-[#4A5D52] leading-relaxed">{obj.text}</p>
-                      <img src={img(obj.photo, 600)} alt="" loading="lazy" decoding="async" onError={hide} className="lg:hidden mt-4 w-full aspect-[16/9] object-cover rounded-xl" />
-                    </div>
-                  </motion.li>
-                );
-              })}
-            </ol>
-          </div>
-        </section>
-
-        {/* 06 CORE VALUES */}
+        {/* 06 CORE VALUES (editable p.valuesPhoto) */}
         {values.length > 0 && (
           <section ref={valRef} className="relative bg-brand-green text-white py-20 lg:py-28 overflow-hidden">
-            <BgPhoto src={img(P.values, 1100)} progress={valP} strength={8} />
+            <BgPhoto src={cdn(p.valuesPhoto, 1100)} progress={valP} strength={8} />
             <div className="absolute inset-0 bg-brand-green/80" aria-hidden="true" />
             <WaveDivider top />
             <WaveDivider />
@@ -485,9 +491,9 @@ export default function About() {
           </section>
         )}
 
-        {/* CTA */}
+        {/* CTA (editable p.ctaPhoto) */}
         <section ref={ctaRef} className="relative bg-brand-green text-white overflow-hidden">
-          <BgPhoto src={img(P.cta, 1100)} progress={ctaP} strength={8} />
+          <BgPhoto src={cdn(p.ctaPhoto, 1100)} progress={ctaP} strength={8} />
           <div className="absolute inset-0 bg-gradient-to-r from-brand-green/90 via-brand-green/75 to-brand-green/50" aria-hidden="true" />
           <WaveDivider top />
           <motion.div {...inView()} className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-24 lg:py-32 flex flex-col md:flex-row md:items-center md:justify-between gap-8">

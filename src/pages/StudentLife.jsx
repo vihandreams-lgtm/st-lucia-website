@@ -37,6 +37,12 @@ const cardIcons = [Music, Users, Award, ShieldCheck];
 const parseTags = (t) => (Array.isArray(t) ? t : String(t || '').split(',').map((s) => s.trim()).filter(Boolean));
 const pics = (a) => a.photos || (a.photo ? [{ src: a.photo, alt: a.alt || a.title || '' }] : []);
 
+// Reads new unlimited `photos` array first, falls back safely to older photo1/photo2/photo fields
+const toPhotoObjs = (arr, legacy, alt, width) => {
+  const raw = Array.isArray(arr) && arr.length ? arr.filter(Boolean) : legacy.filter(Boolean);
+  return raw.map((src) => ({ src: cdn(src, width), alt }));
+};
+
 const ease = [0.22, 1, 0.36, 1];
 const inView = (i = 0) => ({ initial: { opacity: 0, y: 24 }, whileInView: { opacity: 1, y: 0 }, viewport: { once: true, margin: '-60px' }, transition: { duration: 0.8, delay: 0.1 * i, ease } });
 
@@ -72,14 +78,26 @@ function Slider({ a, onOpen, className = '', shift, badge }) {
         <>
           <button type="button" onClick={() => go(-1)} aria-label="Previous photo" className="absolute left-3 top-1/2 z-20 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-brand-green opacity-0 shadow-lg transition-opacity hover:bg-white focus:opacity-100 focus:outline-none group-hover:opacity-100"><ChevronLeft size={18} /></button>
           <button type="button" onClick={() => go(1)} aria-label="Next photo" className="absolute right-3 top-1/2 z-20 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-brand-green opacity-0 shadow-lg transition-opacity hover:bg-white focus:opacity-100 focus:outline-none group-hover:opacity-100"><ChevronRight size={18} /></button>
-          <div className="absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 gap-2">
-            {list.map((p, k) => (
-              <button key={`${p.src}-${k}`} type="button" onClick={() => setI(k)} aria-label={`Show photo ${k + 1} of ${n}`} aria-current={k === safeI} className="relative h-2 w-8 overflow-hidden rounded-full bg-white/50 focus:outline-none">
-                {k < safeI && <span className="absolute inset-0 bg-white" />}
-                {k === safeI && <span key={safeI} onAnimationEnd={() => go(1)} style={reduce ? undefined : { animation: 'sl-fill 4.5s linear forwards', animationPlayState: hold ? 'paused' : 'running' }} className={`absolute inset-0 origin-left bg-white ${reduce ? '' : 'scale-x-0'}`} />}
-              </button>
-            ))}
-          </div>
+
+          {n <= 8 ? (
+            <div className="absolute bottom-3 left-1/2 z-20 flex max-w-[90%] -translate-x-1/2 flex-wrap justify-center gap-2">
+              {list.map((p, k) => (
+                <button key={`${p.src}-${k}`} type="button" onClick={() => setI(k)} aria-label={`Show photo ${k + 1} of ${n}`} aria-current={k === safeI} className="relative h-2 w-8 overflow-hidden rounded-full bg-white/50 focus:outline-none">
+                  {k < safeI && <span className="absolute inset-0 bg-white" />}
+                  {k === safeI && <span key={safeI} onAnimationEnd={() => go(1)} style={reduce ? undefined : { animation: 'sl-fill 4.5s linear forwards', animationPlayState: hold ? 'paused' : 'running' }} className={`absolute inset-0 origin-left bg-white ${reduce ? '' : 'scale-x-0'}`} />}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <>
+              <span className="pointer-events-none absolute bottom-3 left-3 z-20 rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-bold tabular-nums text-white">
+                {safeI + 1} / {n}
+              </span>
+              <span className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-1 bg-white/30">
+                <span key={safeI} onAnimationEnd={() => go(1)} style={reduce ? undefined : { animation: 'sl-fill 4.5s linear forwards', animationPlayState: hold ? 'paused' : 'running' }} className={`block h-full origin-left bg-brand-gold ${reduce ? '' : 'scale-x-0'}`} />
+              </span>
+            </>
+          )}
         </>
       )}
     </div>
@@ -130,7 +148,7 @@ export default function StudentLife() {
     id: f.id || `feature-${idx}`,
     title: f.title,
     icon: featureIcons[idx % featureIcons.length],
-    photos: [f.photo1, f.photo2].filter(Boolean).map((src) => ({ src: cdn(src, 1000), alt: f.title })),
+    photos: toPhotoObjs(f.photos, [f.photo1, f.photo2], f.title, 1000),
     text: f.text,
     tags: parseTags(f.tags),
   }));
@@ -139,24 +157,23 @@ export default function StudentLife() {
     id: c.id || `card-${idx}`,
     title: c.title,
     icon: cardIcons[idx % cardIcons.length],
-    photo: c.photo ? cdn(c.photo, 650) : '',
-    alt: c.title,
+    photos: toPhotoObjs(c.photos, [c.photo], c.title, 650),
     text: c.text,
     tags: parseTags(c.tags),
   }));
 
   const uniform = {
     official: {
-      photos: [p.uniformOfficialPhoto1, p.uniformOfficialPhoto2].filter(Boolean).map((src) => ({ src: cdn(src, 800), alt: 'Official school uniform' })),
+      photos: toPhotoObjs(p.uniformOfficialPhotos, [p.uniformOfficialPhoto1, p.uniformOfficialPhoto2], 'Official school uniform', 800),
       text: p.uniformOfficialText,
     },
     sportswear: {
       boys: {
-        photos: [p.uniformBoysPhoto1, p.uniformBoysPhoto2].filter(Boolean).map((src) => ({ src: cdn(src, 800), alt: 'Boys sportswear' })),
+        photos: toPhotoObjs(p.uniformBoysPhotos, [p.uniformBoysPhoto1, p.uniformBoysPhoto2], 'Boys sportswear', 800),
         text: p.uniformBoysText,
       },
       girls: {
-        photos: [p.uniformGirlsPhoto1, p.uniformGirlsPhoto2].filter(Boolean).map((src) => ({ src: cdn(src, 800), alt: 'Girls sportswear' })),
+        photos: toPhotoObjs(p.uniformGirlsPhotos, [p.uniformGirlsPhoto1, p.uniformGirlsPhoto2], 'Girls sportswear', 800),
         text: p.uniformGirlsText,
       },
     },
@@ -198,8 +215,8 @@ export default function StudentLife() {
   }, [box]);
 
   const [kit, setKit] = useState('boys');
-  const heroImg1 = cdn(features[0]?.photos[0]?.src || p.uniformOfficialPhoto1, 800);
-  const heroImg2 = cdn(features[1]?.photos[0]?.src || p.uniformBoysPhoto1, 560);
+  const heroImg1 = cdn(p.heroPhoto1 || features[0]?.photos[0]?.src || uniform.official.photos[0]?.src, 800);
+  const heroImg2 = cdn(p.heroPhoto2 || features[1]?.photos[0]?.src || uniform.sportswear.boys.photos[0]?.src, 560);
 
   return (
     <MotionConfig reducedMotion="user">
@@ -207,7 +224,7 @@ export default function StudentLife() {
       <motion.div style={{ scaleX: bar }} className="fixed top-0 inset-x-0 h-[3px] origin-left bg-brand-orange z-[60]" aria-hidden="true" />
       <div className="sl bg-brand-cream text-brand-ink overflow-x-clip">
 
-        {/* HERO */}
+        {/* HERO (editable p.heroPhoto1 & p.heroPhoto2) */}
         <section onMouseMove={onMove} className="relative bg-brand-green text-white pt-32 lg:pt-36 pb-16 lg:pb-24 overflow-hidden">
           <div className="sl-dots pointer-events-none absolute inset-0 opacity-[0.14]" aria-hidden="true" />
           <motion.div style={{ background: spot }} className="pointer-events-none absolute inset-0" aria-hidden="true" />
@@ -261,7 +278,7 @@ export default function StudentLife() {
           </div>
         </div>
 
-        {/* FEATURE ROWS */}
+        {/* FEATURE ROWS (unlimited slideshow photos) */}
         {features.map((a, i) => (
           <section key={a.id} id={a.id} className={`scroll-mt-28 py-16 lg:py-24 ${i % 2 ? 'bg-white border-y border-brand-green/10' : 'bg-brand-peach'}`}>
             <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:gap-16 lg:px-8">
@@ -282,7 +299,7 @@ export default function StudentLife() {
           </section>
         ))}
 
-        {/* CARDS */}
+        {/* CARDS (unlimited slideshow photos) */}
         {cards.length > 0 && (
           <section className="relative overflow-hidden bg-brand-green py-20 text-white lg:py-28">
             <div className="sl-dots pointer-events-none absolute inset-0 opacity-[0.14]" aria-hidden="true" />
@@ -316,7 +333,7 @@ export default function StudentLife() {
           </section>
         )}
 
-        {/* UNIFORM & PRICE GUIDE */}
+        {/* UNIFORM & PRICE GUIDE (unlimited slideshow photos) */}
         <section id="uniform" className="scroll-mt-28 py-20 lg:py-28 bg-white">
           <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <Eyebrow n={uniformNum}>School uniform</Eyebrow>
