@@ -33,8 +33,8 @@ const inView = (i = 0) => ({
 
 const milestones = [
   ['2013', 'School Founded', 'Initiated in Wabigalo, Mityana to provide quality education.'],
-  ['2020', 'MoES Registered', 'Fully registered by the Ministry of Education and Sports.'],
-  ['2021', 'Pioneer P.7 Class', 'First P.L.E. sitting: 7 First Grades, best pupil with 7 aggregates.'],
+  ['2020', 'MoES Registered', 'Fully registered by the Ministry of Education and Sports in March 2020.'],
+  ['2020', 'Pioneer P.7 Class', 'First P.L.E. sitting: 13 candidates, 7 First Grades, best pupil with 7 aggregates.'],
   ['2024', 'UNEB Sitting Centre', 'Awarded Centre No. 670212 with 14/15 First Grades (93%).'],
 ];
 
@@ -69,13 +69,13 @@ const samplePleYears = [
     published: true,
   },
   {
-    id: 'ple-2021',
-    year: '2021',
+    id: 'ple-2020',
+    year: '2020',
     chapterTag: 'Chapter One · Where It All Began',
-    title: 'The 2021 Pioneer Class That Opened the Way',
-    story: 'Every school remembers its first P.7 class. In 2021, our pioneers sat their national exams and returned with 7 First Grades—with our best pioneer scoring 7 aggregates. They proved what children in Wabigalo can achieve.',
+    title: 'The 2020 Pioneer Class That Opened the Way',
+    story: 'Every school remembers its first P.7 class. In 2020, our 13 pioneers sat their national exams and returned with 7 First Grades—with our best pioneer scoring 7 aggregates. They proved what children in Wabigalo can achieve.',
     photo: img('photo-1509062522246-3755977927d7', 900),
-    totalCandidates: '7+',
+    totalCandidates: '13',
     firstGrades: '7',
     bestAggregate: '7',
     resultsText: '',
@@ -86,13 +86,14 @@ const samplePleYears = [
 const samplePioneers = [
   {
     id: 'pi-1',
-    name: '2021 Pioneer Top Scholar',
-    cohort: '2021 Pioneer Class',
+    name: '2020 Pioneer Top Scholar',
+    cohort: '2020 Pioneer Class',
     aggregate: '7 Agg. (Div 1)',
     secondarySchool: 'Partner Secondary School',
     olevelPerformance: 'Senior Four Candidate',
-    story: 'Led our very first Primary Seven class in 2021, helping St. Lucia earn 7 First Grades and inspiring every younger pupil who followed.',
+    story: 'Led our very first Primary Seven class of 13 candidates in 2020, helping St. Lucia earn 7 First Grades and inspiring every younger pupil who followed.',
     photo: '',
+    featured: true,
     published: true,
   },
   {
@@ -104,6 +105,7 @@ const samplePioneers = [
     olevelPerformance: 'In Secondary School',
     story: 'One of three top pupils who earned 7 aggregates in 2024 during St. Lucia’s first year as an official UNEB sitting centre.',
     photo: '',
+    featured: true,
     published: true,
   },
   {
@@ -115,6 +117,7 @@ const samplePioneers = [
     olevelPerformance: 'In Secondary School',
     story: 'Earned 7 aggregates in the 2024 Primary Leaving Examinations through steady discipline and close teamwork with teachers.',
     photo: '',
+    featured: true,
     published: true,
   },
   {
@@ -126,6 +129,7 @@ const samplePioneers = [
     olevelPerformance: 'In Secondary School',
     story: 'Scored 7 aggregates in the 2024 Primary Leaving Examinations, showing how consistent guidance helps every pupil excel.',
     photo: '',
+    featured: false,
     published: true,
   },
 ];
@@ -155,6 +159,11 @@ function parseResults(text) {
 }
 
 const shortAgg = (txt) => String(txt || '').replace(/aggregates?/i, 'Agg.');
+const aggNumOf = (txt) => {
+  const m = String(txt || '').match(/\d+/);
+  return m ? parseInt(m[0], 10) : 99;
+};
+const hasPlacementInfo = (p) => Boolean(String(p.secondarySchool || '').trim() || String(p.olevelPerformance || '').trim());
 
 const initialsOf = (name) =>
   String(name || '').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || 'SL';
@@ -223,7 +232,7 @@ export default function Academics() {
   const plePage = usePage('ple', pageDefaults.ple);
   usePageMeta(
     `P.L.E. Results & Pioneers | ${site.fullName}`,
-    `Discover the story of ${site.fullName}'s P.L.E. performance (UNEB Centre No. ${site.unebCentre}), our 2021 Pioneers, and their O-Level progress.`
+    `Discover the story of ${site.fullName}'s P.L.E. performance (UNEB Centre No. ${site.unebCentre}), our 2020 Pioneers, and their O-Level progress.`
   );
 
   const cPle = useContent('pleResults', samplePleYears);
@@ -256,10 +265,20 @@ export default function Academics() {
       .sort((a, b) => String(b.year).localeCompare(String(a.year)));
   }, [cPle.items]);
 
-  const pioneersList = useMemo(
-    () => cPioneers.items.filter((p) => p.published !== false && p.name),
-    [cPioneers.items]
-  );
+  const pioneersList = useMemo(() => {
+    return cPioneers.items
+      .filter((p) => p.published !== false && p.name)
+      .sort((a, b) => {
+        const feat = (b.featured ? 1 : 0) - (a.featured ? 1 : 0);
+        if (feat !== 0) return feat;
+        const info = (hasPlacementInfo(b) ? 1 : 0) - (hasPlacementInfo(a) ? 1 : 0);
+        if (info !== 0) return info;
+        const agg = aggNumOf(a.aggregate) - aggNumOf(b.aggregate);
+        if (agg !== 0) return agg;
+        return String(a.name).localeCompare(String(b.name));
+      });
+  }, [cPioneers.items]);
+
   const featured = pioneersList.slice(0, 3);
 
   const [activeIdx, setActiveIdx] = useState(0);
@@ -349,7 +368,7 @@ export default function Academics() {
 
       <div className="sl bg-brand-peach text-brand-ink overflow-x-clip">
 
-        {/* 1. STORYBOOK HERO (editable plePage.heroPhoto) */}
+        {/* 1. STORYBOOK HERO (editable plePage.heroPhoto & plePage.heroText) */}
         <section onMouseMove={onHeroMove} className="relative bg-brand-green text-white pt-32 lg:pt-36 pb-20 lg:pb-28 overflow-hidden">
           <motion.div style={{ y: dotsShift }} className="sl-dots pointer-events-none absolute -inset-y-24 inset-x-0 opacity-[0.18]" aria-hidden="true" />
           <motion.div style={{ background: heroSpot }} className="pointer-events-none absolute inset-0" aria-hidden="true" />
@@ -373,7 +392,7 @@ export default function Academics() {
               </h1>
 
               <motion.p initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.4, ease }} className="mt-5 text-lg text-emerald-50/95 leading-relaxed max-w-xl">
-                From our pioneer Primary Seven class in 2021 to becoming an official UNEB Sitting Centre in 2024—explore every exam year and see where our graduates shine today.
+                {plePage.heroText || 'From our pioneer Primary Seven class in 2020 (13 candidates, 7 First Grades) to becoming an official UNEB Sitting Centre in 2024—explore every exam year and see where our graduates shine today.'}
               </motion.p>
 
               <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.55, ease }} className="mt-8 flex flex-wrap gap-3">
@@ -409,8 +428,8 @@ export default function Academics() {
                   <Award size={22} />
                 </span>
                 <div className="min-w-0">
-                  <b className="disp block text-lg sm:text-xl text-brand-green leading-none">93% Div 1</b>
-                  <span className="text-xs font-semibold text-brand-muted">14 of 15 in 2024 · Best: Agg. 7</span>
+                  <b className="disp block text-lg sm:text-xl text-brand-green leading-none">{plePage.heroStatTitle || '93% Div 1'}</b>
+                  <span className="text-xs font-semibold text-brand-muted">{plePage.heroStatSub || '14 of 15 in 2024 · Best: Agg. 7'}</span>
                 </div>
               </motion.div>
             </div>
@@ -473,7 +492,7 @@ export default function Academics() {
                   >
                     <span className="flex items-center gap-2">
                       <Calendar size={15} className={active ? 'text-brand-gold' : 'text-brand-orange'} />
-                      {y.year} {y.year === '2021' ? 'Pioneers' : 'P.L.E.'}
+                      {y.year} {y.year === '2020' || y.year === '2021' ? 'Pioneers' : 'P.L.E.'}
                     </span>
                   </button>
                 );
@@ -604,7 +623,7 @@ export default function Academics() {
                           <ul className="mt-6 space-y-3.5">
                             {milestones.map(([yr, title, desc], idx) => (
                               <motion.li
-                                key={yr}
+                                key={`${yr}-${title}`}
                                 initial={reduce ? false : { opacity: 0, x: 20 }}
                                 whileInView={{ opacity: 1, x: 0 }}
                                 viewport={{ once: true }}
@@ -626,7 +645,9 @@ export default function Academics() {
                         </div>
 
                         <div className="mt-6 pt-5 border-t border-brand-green/15 flex flex-wrap items-center justify-between gap-4">
-                          <span className="text-sm font-medium text-brand-muted">7 First Grades · Best Pioneer: 7 Aggregates</span>
+                          <span className="text-sm font-medium text-brand-muted">
+                            {activeCohort.total} Candidates · {activeCohort.div1} First Grades · Best: {activeCohort.best} Aggregates
+                          </span>
                           <button
                             onClick={() => setSheetModalOpen(true)}
                             className="inline-flex w-full sm:w-auto justify-center items-center gap-2 rounded-full bg-brand-orange hover:bg-brand-darkOrange text-white px-6 py-3 text-sm font-bold shadow-md transition-all hover:-translate-y-0.5"
@@ -737,7 +758,7 @@ export default function Academics() {
           </div>
         </section>
 
-        {/* 4. ATMOSPHERIC PHOTO CTA (editable plePage.ctaPhoto) */}
+        {/* 4. ATMOSPHERIC PHOTO CTA (editable plePage.ctaPhoto, ctaTitle, ctaText) */}
         <section className="relative py-24 lg:py-32 text-white px-4 overflow-hidden bg-brand-darkGreen">
           <img
             src={ctaPhoto}
@@ -753,10 +774,10 @@ export default function Academics() {
               Strive to Excel
             </span>
             <h2 className="disp text-3xl sm:text-5xl font-semibold leading-tight">
-              Your child’s success story starts here
+              {plePage.ctaTitle || 'Your child’s success story starts here'}
             </h2>
             <p className="mt-4 text-lg text-emerald-50/90 max-w-xl mx-auto">
-              Registration is open from Baby Class to Primary Seven (Day & Boarding) at UNEB Centre No. {site.unebCentre}.
+              {plePage.ctaText || `Registration is open from Baby Class to Primary Seven (Day & Boarding) at UNEB Centre No. ${site.unebCentre}.`}
             </p>
             <div className="mt-8 flex flex-wrap justify-center gap-4">
               <Link to="/admissions" className="inline-flex items-center gap-2 bg-brand-orange hover:bg-brand-darkOrange text-white px-8 py-4 rounded-full text-base font-bold shadow-xl transition-all hover:-translate-y-0.5">

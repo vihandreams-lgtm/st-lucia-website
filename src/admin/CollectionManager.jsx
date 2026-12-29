@@ -1,9 +1,9 @@
 // src/admin/CollectionManager.jsx
-// Studio manager for all lists + 1-click starter example importer so demonstration items stay editable/deletable.
+// Studio manager for all lists + 1-click starter example importer + P.L.E. -> Pioneers auto-sync.
 import { useEffect, useMemo, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { collection, onSnapshot, addDoc, setDoc, doc, deleteDoc, serverTimestamp } from 'firebase/firestore';
-import { Plus, Pencil, Trash2, X, Check, ExternalLink, Star, EyeOff, AlertCircle, Search, Sparkles } from 'lucide-react';
+import { Plus, Pencil, Trash2, X, Check, ExternalLink, Star, EyeOff, AlertCircle, Search, Sparkles, RefreshCw } from 'lucide-react';
 import { db } from '../firebase';
 import { collections } from './schemas';
 import { sampleContent } from '../lib/sampleContent';
@@ -26,6 +26,34 @@ const fmtMeta = (schema, v) => {
 const defaultOf = (f) => (typeof f.default === 'function' ? f.default() : f.default !== undefined ? f.default : f.type === 'toggle' ? false : '');
 const toInput = (f, v) => (f.type === 'datetime' ? String(v || '').slice(0, 16) : f.type === 'date' ? String(v || '').slice(0, 10) : v);
 const fromInput = (f, v) => (f.type === 'datetime' ? (v ? `${v}:00+03:00` : '') : v);
+
+const inferDivision = (agg) => {
+  const n = Number(agg);
+  if (isNaN(n)) return 'Div 1';
+  if (n <= 12) return 'Div 1';
+  if (n <= 23) return 'Div 2';
+  if (n <= 29) return 'Div 3';
+  return 'Div 4';
+};
+
+function parsePleCandidates(text) {
+  return String(text || '')
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const parts = line.split(/\s*[|,-]\s*/).map((s) => s.trim()).filter(Boolean);
+      const name = parts[0] || line;
+      const aggNum = parts[1] ? parseInt(parts[1].replace(/\D/g, ''), 10) : null;
+      const agg = aggNum !== null && !isNaN(aggNum) ? String(aggNum) : '';
+      const div = parts[2] || (aggNum !== null && !isNaN(aggNum) ? inferDivision(aggNum) : 'Div 1');
+      return { name, agg, div };
+    })
+    .filter((r) => r.name);
+}
+
+const normName = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+const slugOf = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'pupil';
 
 function Toggle({ checked, onChange, children }) {
   return (
@@ -116,26 +144,41 @@ export default function CollectionManager() {
   const schema = collections[name];
   const samples = sampleContent[name] || [];
   const [items, setItems] = useState(null);
+  const [pleDocs, setPleDocs] = useState([]);
   const [loadError, setLoadError] = useState('');
   const [editing, setEditing] = useState(null);
   const [removing, setRemoving] = useState(null);
   const [seeding, setSeeding] = useState(false);
+  const [syncing, setSyncing] = useState(false);
   const [toast, setToast] = useState('');
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('all');
+  const [cohortFilter, setCohortFilter] = useState('all');
 
   useEffect(() => {
     if (!schema) return undefined;
-    setItems(null); setEditing(null); setLoadError(''); setSearch(''); setFilter('all');
+    setItems(null); setEditing(null); setLoadError(''); setSearch(''); setFilter('all'); setCohortFilter('all');
     return onSnapshot(collection(db, name), (s) => setItems(s.docs.map((d) => ({ id: d.id, ...d.data() }))), () => setLoadError('Could not load this list. Please check your internet and sign in again.'));
   }, [name]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => { if (!toast) return undefined; const t = setTimeout(() => setToast(''), 3200); return () => clearTimeout(t); }, [toast]);
+  // When managing Pioneers & Alumni, listen to P.L.E. Results so pupils can be auto-imported with 1 click
+  useEffect(() => {
+    if (name !== 'pioneers') { setPleDocs([]); return undefined; }
+    return onSnapshot(collection(db, 'pleResults'), (s) => {
+      setPleDocs(s.docs.map((d) => ({ id: d.id, ...d.data() })));
+    }, () => {});
+  }, [name]);
+
+  useEffect(() => { if (!toast) return undefined; const t = setTimeout(() => setToast(''), 3600); return () => clearTimeout(t); }, [toast]);
 
   const sorted = useMemo(() => {
     if (!items || !schema) return [];
     const k = schema.dateKey;
-    return [...items].sort((a, b) => (schema.newestFirst ? -1 : 1) * String(a[k] || '').localeCompare(String(b[k] || '')));
+    return [...items].sort((a, b) => {
+      const cmp = (schema.newestFirst ? -1 : 1) * String(a[k] || '').localeCompare(String(b[k] || ''));
+      if (cmp !== 0) return cmp;
+      return String(a[schema.titleKey] || '').localeCompare(String(b[schema.titleKey] || ''));
+    });
   }, [items, schema]);
 
   const liveCount = sorted.filter((i) => i.published !== false).length;
@@ -146,6 +189,76 @@ export default function CollectionManager() {
     const existingIds = new Set(items.map((i) => i.id));
     return samples.filter((s) => !existingIds.has(s.id)).length;
   }, [items, samples]);
+
+  const pleSyncCohorts = useMemo(() => {
+    if (name !== 'pioneers' || !items) return [];
+    const existingKeys = new Set(
+      items.map((it) => {
+        const yr = String(it.cohort || '').match(/20\d\d/)?.[0] || '';
+        return `${yr}:${normName(it.name)}`;
+      })
+    );
+    return [...pleDocs]
+      .filter((d) => d.year && String(d.resultsText || '').trim())
+      .sort((a, b) => String(b.year).localeCompare(String(a.year)))
+      .map((d) => {
+        const year = String(d.year).trim();
+        const cohortName = year === '2020' ? '2020 Pioneer Class' : `${year} P.L.E. Class`;
+        const candidates = parsePleCandidates(d.resultsText);
+        const missing = candidates
+          .map((c, idx) => ({ ...c, idx }))
+          .filter((c) => !existingKeys.has(`${year}:${normName(c.name)}`));
+        return { year, cohortName, total: candidates.length, missing };
+      });
+  }, [name, pleDocs, items]);
+
+  const totalMissingFromPle = pleSyncCohorts.reduce((acc, c) => acc + c.missing.length, 0);
+
+  const pioneerCohorts = useMemo(() => {
+    if (name !== 'pioneers' || !items) return [];
+    return Array.from(new Set(items.map((i) => i.cohort).filter(Boolean))).sort().reverse();
+  }, [name, items]);
+
+  const syncFromPle = async (targetYear = null) => {
+    if (syncing || !pleSyncCohorts.length) return;
+    const cohortsToSync = targetYear
+      ? pleSyncCohorts.filter((c) => c.year === targetYear)
+      : pleSyncCohorts;
+    const ops = [];
+    cohortsToSync.forEach((cCohort) => {
+      cCohort.missing.forEach((c) => {
+        const docId = `ple-${cCohort.year}-${String(c.idx + 1).padStart(2, '0')}-${slugOf(c.name)}`;
+        ops.push(
+          setDoc(doc(db, 'pioneers', docId), {
+            name: c.name,
+            cohort: cCohort.cohortName,
+            aggregate: c.agg ? `${c.agg} Agg. (${c.div})` : c.div,
+            secondarySchool: '',
+            olevelPerformance: '',
+            story: c.agg
+              ? `Achieved ${c.agg} aggregates (${c.div}) in the ${cCohort.year} Primary Leaving Examinations at St. Lucia Learning Centre.`
+              : `Completed Primary Seven (${c.div}) in ${cCohort.year} at St. Lucia Learning Centre.`,
+            photo: '',
+            featured: false,
+            published: true,
+            updatedAt: serverTimestamp(),
+          })
+        );
+      });
+    });
+    if (!ops.length) {
+      setToast('All P.L.E. candidates are already in Pioneers & Alumni.');
+      return;
+    }
+    setSyncing(true);
+    try {
+      await Promise.all(ops);
+      setToast(`Imported ${ops.length} pupil${ops.length === 1 ? '' : 's'} from P.L.E. Results! Tap Edit on any pupil to add their secondary school & O-Level result.`);
+    } catch {
+      setToast('Could not sync from P.L.E. Results. Please check your internet and try again.');
+    }
+    setSyncing(false);
+  };
 
   const importSamples = async () => {
     if (!items || !samples.length || seeding) return;
@@ -166,10 +279,11 @@ export default function CollectionManager() {
     return sorted.filter((it) => {
       if (filter === 'live' && it.published === false) return false;
       if (filter === 'hidden' && it.published !== false) return false;
+      if (name === 'pioneers' && cohortFilter !== 'all' && it.cohort !== cohortFilter) return false;
       if (!q) return true;
-      return `${it[schema.titleKey] || ''} ${it.category || ''} ${it.location || ''} ${it.summary || ''} ${it.cohort || ''} ${it.secondarySchool || ''}`.toLowerCase().includes(q);
+      return `${it[schema.titleKey] || ''} ${it.category || ''} ${it.location || ''} ${it.summary || ''} ${it.cohort || ''} ${it.secondarySchool || ''} ${it.olevelPerformance || ''}`.toLowerCase().includes(q);
     });
-  }, [sorted, filter, search, schema]);
+  }, [sorted, filter, cohortFilter, search, schema, name]);
 
   if (!schema) return <p className="text-[#4A5D52]">That section does not exist. <Link to="/admin" className="font-semibold text-brand-orange underline">Back to the dashboard</Link></p>;
 
@@ -203,6 +317,61 @@ export default function CollectionManager() {
         </div>
       </div>
 
+      {/* AUTO-SYNC PANEL FOR PIONEERS & ALUMNI */}
+      {name === 'pioneers' && items !== null && (
+        <section className="rounded-2xl border border-brand-green/25 bg-[#EAF4ED] p-5 shadow-xs">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            <div className="min-w-0">
+              <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-brand-green">
+                <RefreshCw size={13} /> Auto-import from P.L.E. Results
+              </p>
+              <h2 className="disp mt-1 text-lg font-semibold text-[#142119]">
+                {pleSyncCohorts.length === 0
+                  ? 'No P.L.E. candidate lists found yet'
+                  : totalMissingFromPle > 0
+                    ? `${totalMissingFromPle} pupil${totalMissingFromPle === 1 ? '' : 's'} ready to copy from P.L.E. Results`
+                    : 'All P.L.E. candidates are synced!'}
+              </h2>
+              <p className="mt-1 max-w-2xl text-xs sm:text-sm text-[#4A5D52]">
+                {pleSyncCohorts.length === 0
+                  ? 'First save your exam year and candidate list under “P.L.E. Results” in the sidebar, then come back here to copy all pupils with one click.'
+                  : 'Imports Full Name, Cohort & P.L.E. Score automatically without touching any pupils you have already edited.'}
+              </p>
+            </div>
+
+            {pleSyncCohorts.length > 0 && (
+              <div className="flex flex-wrap gap-2 shrink-0">
+                {pleSyncCohorts.map((c) => (
+                  <button
+                    key={c.year}
+                    type="button"
+                    disabled={syncing || c.missing.length === 0}
+                    onClick={() => syncFromPle(c.year)}
+                    className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold transition-colors ${
+                      c.missing.length > 0
+                        ? 'bg-white border border-brand-green/30 text-brand-green hover:bg-brand-green hover:text-white shadow-xs'
+                        : 'bg-white/60 border border-black/10 text-[#4A5D52] opacity-70 cursor-default'
+                    }`}
+                  >
+                    {c.missing.length > 0 ? `Import ${c.year} (${c.missing.length} new)` : `✓ ${c.year} synced (${c.total})`}
+                  </button>
+                ))}
+                {totalMissingFromPle > 0 && (
+                  <button
+                    type="button"
+                    disabled={syncing}
+                    onClick={() => syncFromPle(null)}
+                    className="inline-flex items-center gap-2 rounded-full bg-brand-green px-5 py-2 text-xs font-bold text-white shadow-md hover:bg-brand-darkGreen disabled:opacity-50"
+                  >
+                    <RefreshCw size={13} className={syncing ? 'animate-spin' : ''} /> {syncing ? 'Importing...' : `Sync All (${totalMissingFromPle})`}
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+
       {items && items.length > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-black/[0.06] bg-white p-2.5 shadow-xs">
           <div role="tablist" aria-label="Filter items" className="inline-flex rounded-xl bg-[#EEF3EF] p-1">
@@ -210,11 +379,24 @@ export default function CollectionManager() {
               <button key={k} role="tab" aria-selected={filter === k} onClick={() => setFilter(k)} className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all ${filter === k ? 'bg-brand-green text-white shadow-xs' : 'text-[#4A5D52] hover:text-[#142119]'}`}>{l}</button>
             ))}
           </div>
-          <label className="relative block w-full sm:w-64">
-            <span className="sr-only">Search {schema.label}</span>
-            <Search size={15} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#4A5D52]" />
-            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={`Search ${schema.label.toLowerCase()}...`} className="w-full rounded-xl border border-black/10 bg-[#FAF8F6] py-2 pl-9 pr-3 text-sm outline-none transition focus:border-brand-green focus:bg-white focus:ring-4 focus:ring-emerald-100" />
-          </label>
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+            {name === 'pioneers' && pioneerCohorts.length > 1 && (
+              <select
+                aria-label="Filter by cohort"
+                value={cohortFilter}
+                onChange={(e) => setCohortFilter(e.target.value)}
+                className="rounded-xl border border-black/10 bg-[#FAF8F6] px-3 py-2 text-sm font-medium text-[#142119] outline-none transition focus:border-brand-green focus:bg-white"
+              >
+                <option value="all">All cohorts ({sorted.length})</option>
+                {pioneerCohorts.map((c) => <option key={c} value={c}>{c}</option>)}
+              </select>
+            )}
+            <label className="relative block flex-1 sm:w-64">
+              <span className="sr-only">Search {schema.label}</span>
+              <Search size={15} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#4A5D52]" />
+              <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={`Search ${schema.label.toLowerCase()}...`} className="w-full rounded-xl border border-black/10 bg-[#FAF8F6] py-2 pl-9 pr-3 text-sm outline-none transition focus:border-brand-green focus:bg-white focus:ring-4 focus:ring-emerald-100" />
+            </label>
+          </div>
         </div>
       )}
 
@@ -225,11 +407,18 @@ export default function CollectionManager() {
         <div className="rounded-2xl border border-dashed border-brand-green/30 bg-white px-6 py-12 text-center shadow-xs">
           <p className="disp text-xl font-semibold text-[#142119]">No saved {schema.label.toLowerCase()} in database yet</p>
           <p className="mx-auto mt-2 max-w-lg text-sm text-[#4A5D52]">
-            The public website is currently showing preview examples. Load those starter examples right into Admin so they stay visible alongside your real posts until you edit or delete them!
+            {name === 'pioneers' && totalMissingFromPle > 0
+              ? `We found ${totalMissingFromPle} pupils in your P.L.E. Results! Click “Sync All” above to import them automatically, or load the starter examples.`
+              : 'The public website is currently showing preview examples. Load those starter examples right into Admin so they stay visible alongside your real posts until you edit or delete them!'}
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
+            {name === 'pioneers' && totalMissingFromPle > 0 && (
+              <button onClick={() => syncFromPle(null)} disabled={syncing} className="inline-flex items-center gap-2 rounded-full bg-brand-green px-6 py-2.5 text-sm font-bold text-white shadow-md hover:bg-brand-darkGreen disabled:opacity-50">
+                <RefreshCw size={15} /> Import {totalMissingFromPle} from P.L.E. Results
+              </button>
+            )}
             {samples.length > 0 && (
-              <button onClick={importSamples} disabled={seeding} className="inline-flex items-center gap-2 rounded-full bg-brand-green px-6 py-2.5 text-sm font-bold text-white shadow-md hover:bg-brand-darkGreen disabled:opacity-50">
+              <button onClick={importSamples} disabled={seeding} className="inline-flex items-center gap-2 rounded-full border border-brand-green/30 bg-[#EEF5F0] px-6 py-2.5 text-sm font-bold text-brand-green shadow-xs hover:bg-brand-green hover:text-white disabled:opacity-50">
                 <Sparkles size={16} /> {seeding ? 'Loading examples...' : `Load ${samples.length} starter examples`}
               </button>
             )}
@@ -251,6 +440,7 @@ export default function CollectionManager() {
           {shown.map((it) => {
             const thumb = it.image || it.photo;
             const metaText = fmtMeta(schema, it[schema.dateKey]);
+            const needsPlacement = name === 'pioneers' && !String(it.secondarySchool || '').trim() && !String(it.olevelPerformance || '').trim();
             return (
               <li key={it.id} className="group flex items-center gap-4 rounded-2xl border border-black/[0.06] bg-white p-4 shadow-[0_2px_10px_rgba(20,33,25,0.03)] transition-all hover:border-brand-green/35 hover:shadow-md">
                 {thumb && <img src={cdn(thumb, 240)} alt="" className="hidden h-14 w-20 shrink-0 rounded-xl object-cover sm:block" />}
@@ -261,6 +451,8 @@ export default function CollectionManager() {
                     {it.category && <span className="rounded-full bg-[#FFF2E6] px-2.5 py-0.5 font-semibold text-brand-orange">{it.category}</span>}
                     {it.aggregate && <span className="rounded-full bg-[#FFF2E6] px-2.5 py-0.5 font-semibold text-brand-orange">{it.aggregate}</span>}
                     {it.secondarySchool && <span className="font-medium text-brand-green">→ {it.secondarySchool}</span>}
+                    {it.olevelPerformance && <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 font-semibold text-emerald-800">{it.olevelPerformance}</span>}
+                    {needsPlacement && <span className="rounded-full bg-amber-100 px-2.5 py-0.5 font-semibold text-amber-900">Needs school & O-Level</span>}
                     {it.featured && <span className="inline-flex items-center gap-1 rounded-full bg-amber-300 px-2.5 py-0.5 font-bold text-[#142119]"><Star size={11} /> Featured</span>}
                     {it.urgent && <span className="rounded-full bg-brand-orange px-2.5 py-0.5 font-bold text-white">Important</span>}
                     {it.published === false

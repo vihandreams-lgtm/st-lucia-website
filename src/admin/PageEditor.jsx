@@ -51,6 +51,49 @@ const sections = {
       ],
     },
     {
+      title: 'P.L.E. Results & Pioneers Spotlight (Home)',
+      text: 'Controls the entire P.L.E. & Pioneers section shown on the Home page, including both the 2024 Honor Roll and 2020 Pioneers lists.',
+      fields: [
+        { key: 'pleEyebrow', label: 'Small orange eyebrow text', type: 'text', max: 60 },
+        { key: 'pleHeading', label: 'Section heading (use & to style the second part in green italic)', type: 'text', max: 90 },
+        { key: 'pleSummary', label: 'Summary paragraph', type: 'textarea', rows: 4, max: 450 },
+        { key: 'pleButtonText', label: 'Green button wording', type: 'text', max: 50 },
+        {
+          key: 'pleStats', label: 'Four highlight boxes', type: 'list', singular: 'stat box',
+          blank: { label: '', value: '' },
+          itemFields: [
+            { key: 'label', label: 'Label (e.g. UNEB Centre No.)', type: 'text', max: 35 },
+            { key: 'value', label: 'Value (e.g. 670212 or 7 Agg.)', type: 'text', max: 20 },
+          ],
+        },
+        { key: 'pleTab1Label', label: 'First tab label', type: 'text', max: 30 },
+        { key: 'pleTab1Badge', label: 'First tab orange pill', type: 'text', max: 25 },
+        {
+          key: 'pleResults2024', label: '2024 Honor Roll pupils', type: 'list', singular: 'pupil',
+          blank: { name: '', year: '2024', division: 'Div 1', aggregate: '' },
+          itemFields: [
+            { key: 'name', label: 'Pupil full name', type: 'text', max: 60 },
+            { key: 'year', label: 'Exam year (e.g. 2024)', type: 'text', max: 10 },
+            { key: 'division', label: 'Division (e.g. Div 1)', type: 'text', max: 20 },
+            { key: 'aggregate', label: 'Aggregates (e.g. 7)', type: 'text', max: 10 },
+          ],
+        },
+        { key: 'pleTab2Label', label: 'Second tab label (e.g. 2020 Pioneers)', type: 'text', max: 30 },
+        { key: 'pleTab2Badge', label: 'Second tab orange pill (e.g. 7/13 Div 1)', type: 'text', max: 25 },
+        {
+          key: 'pleResults2020', label: '2020 Pioneers Honor Roll pupils', type: 'list', singular: 'pioneer pupil',
+          blank: { name: '', year: '2020', division: 'Div 1', aggregate: '' },
+          itemFields: [
+            { key: 'name', label: 'Pupil full name', type: 'text', max: 60 },
+            { key: 'year', label: 'Exam year (e.g. 2020)', type: 'text', max: 10 },
+            { key: 'division', label: 'Division (e.g. Div 1)', type: 'text', max: 20 },
+            { key: 'aggregate', label: 'Aggregates (e.g. 7)', type: 'text', max: 10 },
+          ],
+        },
+        { key: 'pleFooterNote', label: 'Bottom note inside the Honor Roll card', type: 'text', max: 120 },
+      ],
+    },
+    {
       title: 'What makes the school different (Pillars)',
       fields: [
         { key: 'pillarsHeading', label: 'Section heading', type: 'text', max: 100 },
@@ -202,19 +245,21 @@ const sections = {
 
   ple: [
     {
-      title: 'PLE & Pioneers page photos',
-      text: 'Individual exam years (2024, 2025, 2026...) and Pioneer pupil profiles & photos are edited under “P.L.E. Results” and “Pioneers & Alumni” in the sidebar.',
+      title: 'PLE & Pioneers page photos & hero',
+      text: 'Individual exam years (2020, 2024, 2025...) and Pioneer profiles are edited under “P.L.E. Results” and “Pioneers & Alumni” in the sidebar. The Home page P.L.E. & Pioneers Honor Roll is edited under the Home tab.',
       fields: [
+        { key: 'heroText', label: 'Top intro paragraph', type: 'textarea', rows: 3, max: 320 },
+        { key: 'heroStatTitle', label: 'Floating card bold figure (e.g. 93% Div 1)', type: 'text', max: 30 },
+        { key: 'heroStatSub', label: 'Floating card subtitle', type: 'text', max: 50 },
         { key: 'heroPhoto', label: 'Top arched hero photo (Portrait 4:5)', type: 'photo', aspect: '4/5' },
-        { key: 'ctaPhoto', label: 'Bottom call-to-action background photo (16:9)', type: 'photo', aspect: '16/9' },
       ],
     },
     {
-      title: 'Home page P.L.E. spotlight summary',
+      title: 'Bottom call to action',
       fields: [
-        { key: 'heading', label: 'Spotlight heading', type: 'text', max: 90 },
-        { key: 'subtitle', label: 'Subtitle', type: 'text', max: 140 },
-        { key: 'summaryText', label: 'Summary paragraph', type: 'textarea', rows: 3, max: 400 },
+        { key: 'ctaTitle', label: 'Heading', type: 'text', max: 90 },
+        { key: 'ctaText', label: 'Subtitle', type: 'text', max: 180 },
+        { key: 'ctaPhoto', label: 'Bottom call-to-action background photo (16:9)', type: 'photo', aspect: '16/9' },
       ],
     },
   ],
@@ -504,7 +549,7 @@ function ListField({ field, items, onChange, prefix }) {
           <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2 border-b border-black/10 pb-2.5">
             <span className="inline-flex min-w-0 items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-[#142119]">
               <span className="shrink-0 rounded-md bg-brand-green px-2 py-0.5 text-[10px] text-white">#{idx + 1}</span>
-              <span className="truncate">{it.title || it.tab || it.role || it.label || it.q || field.singular}</span>
+              <span className="truncate">{it.title || it.tab || it.role || it.label || it.name || it.q || field.singular}</span>
             </span>
             <div className="flex shrink-0 items-center gap-1">
               <button type="button" onClick={() => move(idx, -1)} disabled={idx === 0} aria-label="Move up" className="flex h-8 w-8 items-center justify-center rounded-full border border-black/15 bg-[#F8FAF8] text-[#4A5D52] hover:border-brand-green hover:text-brand-green disabled:opacity-35"><ArrowUp size={14} /></button>

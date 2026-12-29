@@ -35,7 +35,7 @@ const pillarIcons = [Trophy, ShieldCheck, Heart];
 const pillarLinks = [
   ['/academics', 'Explore P.L.E. Results'],
   ['/student-life', 'See Student Life & Clubs'],
-  ['/news', 'Read School News & Events'],
+  ['/admissions', 'View fees structure & requirements'],
 ];
 const highlightIcons = [Users, Award, BookOpen];
 
@@ -133,8 +133,6 @@ function CountUp({ value }) {
 export default function Home() {
   const site = useSiteInfo();
   const p = usePage('home', pageDefaults.home);
-  const ple = usePage('ple', pageDefaults.ple);
-  const pioneers = usePage('pioneers', pageDefaults.pioneers);
   usePageMeta(
     `${site.fullName} | Wabigalo, Mityana`,
     `${site.fullName} in Wabigalo, Mityana (UNEB Centre No. ${site.unebCentre}). ${site.motto}.`
@@ -172,9 +170,13 @@ export default function Home() {
   const highlights = String(p.heroHighlights || '').split('\n').map((s) => s.trim()).filter(Boolean);
   const pillars = Array.isArray(p.pillars) ? p.pillars : [];
   const spaces = Array.isArray(p.spaces) ? p.spaces : [];
-  const pleStats = Array.isArray(ple.stats) ? ple.stats : [];
-  const topScholars = (Array.isArray(ple.results2024) ? ple.results2024 : []).slice(0, 4);
-  const pioneerList = (Array.isArray(pioneers.items) ? pioneers.items : []).slice(0, 4);
+
+  const pleStats = Array.isArray(p.pleStats) ? p.pleStats.filter((s) => s && (s.label || s.value)) : [];
+  const results2024 = Array.isArray(p.pleResults2024) ? p.pleResults2024.filter((r) => r && r.name) : [];
+  const results2020 = Array.isArray(p.pleResults2020) ? p.pleResults2020.filter((r) => r && r.name) : [];
+  const activeResults = honorTab === '2024' ? results2024 : results2020;
+
+  const headingParts = String(p.pleHeading || 'Proven P.L.E. Results & Pioneer Pride').split('&');
 
   return (
     <MotionConfig reducedMotion="user">
@@ -272,42 +274,46 @@ export default function Home() {
             <div className="lg:col-span-5 lg:pt-2 space-y-5 text-lg text-brand-ink leading-relaxed">
               <AliveText text={p.welcomeP1} minOpacity={0.22} />
               <AliveText text={p.welcomeP2} className="text-brand-muted" minOpacity={0.28} />
-              <div className="flex flex-wrap gap-6 pt-1">
+              <div className="pt-1">
                 <Link to="/about" className="inline-flex items-center gap-2 font-bold text-brand-orange hover:gap-3 transition-all">
                   Read our history <ArrowRight size={18} />
-                </Link>
-                <Link to="/admissions" className="inline-flex items-center gap-2 font-bold text-brand-green hover:gap-3 transition-all">
-                  2025 Fees & Admissions <ArrowRight size={18} />
                 </Link>
               </div>
             </div>
           </div>
         </section>
 
-        {/* 4. 2024 P.L.E. & 2021 PIONEERS SPOTLIGHT */}
+        {/* 4. P.L.E. & PIONEERS SPOTLIGHT (100% Editable from Admin Studio -> Home) */}
         <section className="py-20 lg:py-28 bg-white border-y border-brand-green/10">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-12 gap-12 lg:gap-16 items-center">
             <motion.div {...inView()} className="lg:col-span-6">
-              <Eyebrow n="01">UNEB Sitting Centre No. {site.unebCentre}</Eyebrow>
+              <Eyebrow n="01">{p.pleEyebrow || `UNEB Sitting Centre No. ${site.unebCentre}`}</Eyebrow>
               <h2 className="disp mt-4 text-3xl sm:text-4xl md:text-5xl font-semibold leading-tight text-brand-ink">
-                Proven P.L.E. Results & <span className="text-brand-green italic">Pioneer Pride</span>
+                {headingParts.length > 1 ? (
+                  <>
+                    {headingParts[0]}&{' '}
+                    <span className="text-brand-green italic">{headingParts.slice(1).join('&').trim()}</span>
+                  </>
+                ) : (
+                  p.pleHeading
+                )}
               </h2>
-              <AliveText text={ple.summaryText} className="mt-4 text-base sm:text-lg text-brand-muted leading-relaxed" minOpacity={0.25} />
+              <AliveText text={p.pleSummary} className="mt-4 text-base sm:text-lg text-brand-muted leading-relaxed" minOpacity={0.25} />
 
               <div className="mt-8 grid grid-cols-2 sm:grid-cols-4 gap-3">
                 {pleStats.map((s) => (
-                  <div key={s.label} className="rounded-2xl bg-brand-mint p-4 text-center border border-brand-green/10">
-                    <span className="disp block text-2xl sm:text-3xl font-bold text-brand-green tabular-nums">
+                  <div key={s.label} className="rounded-2xl bg-brand-mint p-3 sm:p-4 text-center border border-brand-green/10 min-w-0">
+                    <span className="disp block text-xl sm:text-2xl font-bold text-brand-green tabular-nums leading-tight break-words">
                       <CountUp value={s.value} />
                     </span>
-                    <span className="mt-1 block text-[11px] font-semibold uppercase tracking-wider text-brand-muted">{s.label}</span>
+                    <span className="mt-1.5 block text-[11px] font-semibold uppercase tracking-wider text-brand-muted leading-snug">{s.label}</span>
                   </div>
                 ))}
               </div>
 
               <div className="mt-8">
                 <Link to="/academics" className="inline-flex items-center gap-2 rounded-full bg-brand-green hover:bg-brand-darkGreen text-white px-7 py-3.5 text-sm font-bold shadow-lg transition-colors">
-                  View Full 2024 Results & Pioneers <ArrowRight size={16} />
+                  {p.pleButtonText || 'View Full 2024 & 2020 Results'} <ArrowRight size={16} />
                 </Link>
               </div>
             </motion.div>
@@ -315,7 +321,10 @@ export default function Home() {
             <motion.div {...inView(1)} className="lg:col-span-6 rounded-3xl bg-brand-cream border border-brand-green/15 p-6 sm:p-8 shadow-xl shadow-brand-green/5">
               <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-brand-green/10">
                 <div role="tablist" className="inline-flex rounded-full bg-brand-green/10 p-1">
-                  {[['2024', '2024 Honor Roll'], ['pioneers', '2021 Pioneers']].map(([k, lbl]) => (
+                  {[
+                    ['2024', p.pleTab1Label || '2024 Honor Roll'],
+                    ['2020', p.pleTab2Label || '2020 Pioneers'],
+                  ].map(([k, lbl]) => (
                     <button
                       key={k}
                       role="tab"
@@ -328,47 +337,50 @@ export default function Home() {
                     </button>
                   ))}
                 </div>
-                <span className="rounded-full bg-brand-orange text-white px-3 py-1 text-xs font-bold">14/15 Div 1</span>
+                <span className="rounded-full bg-brand-orange text-white px-3 py-1 text-xs font-bold">
+                  {honorTab === '2024' ? (p.pleTab1Badge || '14/15 Div 1') : (p.pleTab2Badge || '7/13 Div 1')}
+                </span>
               </div>
 
               <AnimatePresence mode="wait">
-                {honorTab === '2024' ? (
-                  <motion.ul key="2024" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.25 }} className="mt-4 divide-y divide-brand-green/10 min-h-[256px]">
-                    {topScholars.map((st, idx) => (
-                      <li key={st.name} className="py-3.5 flex items-center justify-between gap-4">
-                        <div className="flex items-center gap-3">
-                          <span className="disp flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-orange text-white font-bold text-sm">{idx + 1}</span>
-                          <div>
-                            <b className="disp block text-base font-semibold text-brand-ink">{st.name}</b>
-                            <span className="text-xs text-brand-muted">2024 P.L.E. · {st.division}</span>
+                <motion.ul
+                  key={honorTab}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.25 }}
+                  className="mt-4 divide-y divide-brand-green/10 min-h-[256px] max-h-[380px] overflow-y-auto pr-1"
+                >
+                  {activeResults.length === 0 ? (
+                    <li className="py-12 text-center text-sm text-brand-muted">
+                      No pupils added to this honor roll yet. Add them under Admin Studio → Page text → Home.
+                    </li>
+                  ) : (
+                    activeResults.map((st, idx) => (
+                      <li key={`${st.name}-${idx}`} className="py-3.5 flex items-center justify-between gap-4">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <span className="disp flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-orange text-white font-bold text-sm">
+                            {idx + 1}
+                          </span>
+                          <div className="min-w-0">
+                            <b className="disp block text-base font-semibold text-brand-ink break-words">{st.name}</b>
+                            <span className="text-xs text-brand-muted">
+                              {st.year || (honorTab === '2024' ? '2024' : '2020')} P.L.E. · {st.division || 'Div 1'}
+                            </span>
                           </div>
                         </div>
-                        <span className="rounded-full bg-brand-gold/30 border border-brand-gold px-3.5 py-1 text-xs font-bold text-brand-ink whitespace-nowrap">
+                        <span className="rounded-full bg-brand-gold/30 border border-brand-gold px-3.5 py-1 text-xs font-bold text-brand-ink whitespace-nowrap shrink-0">
                           {st.aggregate} Aggregates
                         </span>
                       </li>
-                    ))}
-                  </motion.ul>
-                ) : (
-                  <motion.ul key="pioneers" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.25 }} className="mt-4 divide-y divide-brand-green/10 min-h-[256px]">
-                    {pioneerList.map((pi, idx) => (
-                      <li key={pi.name + idx} className="py-3.5 flex items-center justify-between gap-4">
-                        <div>
-                          <b className="disp block text-base font-semibold text-brand-ink">{pi.name}</b>
-                          <span className="text-xs text-brand-muted">{pi.year} · {pi.secondarySchool}</span>
-                        </div>
-                        <span className="rounded-full bg-brand-mint border border-brand-green/25 px-3 py-1 text-xs font-bold text-brand-green whitespace-nowrap">
-                          {pi.aggregate}
-                        </span>
-                      </li>
-                    ))}
-                  </motion.ul>
-                )}
+                    ))
+                  )}
+                </motion.ul>
               </AnimatePresence>
 
-              <p className="mt-4 pt-3 border-t border-brand-green/10 text-xs text-brand-muted flex items-center justify-between">
-                <span>2021 Pioneers: 7 First Grades (Best: 7 Agg.)</span>
-                <Link to="/academics" className="font-bold text-brand-orange hover:underline">Full 2024 table →</Link>
+              <p className="mt-4 pt-3 border-t border-brand-green/10 text-xs text-brand-muted flex flex-wrap items-center justify-between gap-2">
+                <span>{p.pleFooterNote}</span>
+                <Link to="/academics" className="font-bold text-brand-orange hover:underline shrink-0">Full results & pioneers →</Link>
               </p>
             </motion.div>
           </div>
@@ -506,7 +518,7 @@ export default function Home() {
           </div>
         </section>
 
-        {/* 9. TINTED PHOTO CLOSING CTA (Uses its own editable p.ctaPhoto!) */}
+        {/* 9. TINTED PHOTO CLOSING CTA */}
         <section className="relative text-white px-4 py-24 lg:py-32 overflow-hidden bg-brand-darkGreen">
           <img src={cdn(p.ctaPhoto || p.bandPhoto, 1280)} alt="" loading="lazy" decoding="async" aria-hidden="true" className="absolute inset-0 w-full h-full object-cover" />
           <div className="absolute inset-0 bg-gradient-to-r from-brand-green/90 via-brand-green/80 to-brand-darkGreen/85" aria-hidden="true" />
