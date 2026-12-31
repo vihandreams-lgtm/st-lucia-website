@@ -5,6 +5,7 @@ import { Phone, MessageCircle, Mail, MapPin, Inbox, Clock, Copy, Check, Plus, Ar
 import { useSiteInfo, daysLabel } from '../lib/site';
 import { usePage } from '../lib/content';
 import { pageDefaults } from '../lib/pageDefaults';
+import { cdn } from '../lib/cloudinary';
 import { Eyebrow, Reveal, Tilt, Wave, usePageMeta } from '../components/ui';
 
 const ease = [0.22, 1, 0.36, 1];
@@ -19,7 +20,6 @@ const css = `
 .sl-ring{animation:sl-ring 2.2s ease-out infinite}
 @keyframes sl-dots{from{background-position:0 0}to{background-position:52px 52px}}
 .sl-dots{background-image:radial-gradient(rgba(255,255,255,.95) 1.3px,transparent 1.3px);background-size:26px 26px;animation:sl-dots 5.5s linear infinite}
-.sl-stroke{-webkit-text-stroke:1.5px rgba(255,255,255,.22);color:transparent}
 .sl-sheen{position:relative;overflow:hidden}
 .sl-sheen::after{content:'';position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.35) 50%,transparent 70%);transform:translateX(-120%);transition:transform .8s}
 .sl-sheen:hover::after{transform:translateX(120%)}
@@ -132,37 +132,72 @@ export default function Contact() {
     { id: 'visit', icon: MapPin, label: 'Visit', value: 'Wabigalo, Mityana', action: 'Get directions', href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(MAP_QUERY)}`, ext: true, copy: [ADDRESS, 'Address'], style: 'bg-gradient-to-br from-[#0F766E] to-[#115E59]', sub: 'Magala ‘A’ Cell, Ttamu Div.' },
   ];
 
+  const heroBg = p.heroPhoto || pageDefaults.contact.heroPhoto;
+
   return (
     <MotionConfig reducedMotion="user">
       <style>{css}</style>
       <motion.div style={{ scaleX: bar }} className="fixed top-0 inset-x-0 h-[3px] origin-left bg-brand-orange z-[60]" aria-hidden="true" />
       <div className="sl bg-brand-cream text-brand-ink overflow-x-clip">
 
-        {/* HERO */}
-        <section onMouseMove={onMove} className="relative overflow-hidden bg-brand-green pb-20 pt-32 text-white lg:pb-24 lg:pt-36">
-          <div className="sl-dots pointer-events-none absolute inset-0 opacity-[0.14]" aria-hidden="true" />
-          <motion.div style={{ background: spot }} className="pointer-events-none absolute inset-0" aria-hidden="true" />
-          <p className="disp sl-stroke pointer-events-none absolute -bottom-4 -left-2 select-none whitespace-nowrap text-[28vw] font-bold leading-[0.8] lg:text-[16rem]" aria-hidden="true">Hello</p>
+        {/* HERO (Desktop full-bleed background photo + Mobile uncropped 16:9 wide banner) */}
+        <section onMouseMove={onMove} className="relative overflow-hidden bg-brand-darkGreen pb-16 md:pb-24 pt-[var(--nav-h,88px)] md:pt-44 lg:pt-48 text-white">
+          {heroBg && (
+            <img
+              src={cdn(heroBg, 1600)}
+              alt=""
+              loading="eager"
+              fetchPriority="high"
+              decoding="async"
+              aria-hidden="true"
+              className="hidden md:block absolute inset-0 w-full h-full object-cover object-center"
+            />
+          )}
+          <div
+            style={{ background: 'linear-gradient(105deg, rgba(11, 46, 29, 0.90) 0%, rgba(16, 79, 49, 0.78) 55%, rgba(16, 79, 49, 0.48) 100%)' }}
+            className="hidden md:block absolute inset-0"
+            aria-hidden="true"
+          />
+          <motion.div style={{ background: spot }} className="hidden md:block pointer-events-none absolute inset-0" aria-hidden="true" />
 
-          <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
+          {/* Mobile: uncropped 16:9 wide photo at top */}
+          {heroBg && (
+            <div className="relative md:hidden w-full aspect-[16/9] overflow-hidden bg-brand-darkGreen">
+              <img
+                src={cdn(heroBg, 960)}
+                alt={`${site.fullName} campus`}
+                loading="eager"
+                fetchPriority="high"
+                decoding="async"
+                className="w-full h-full object-cover object-center"
+              />
+              <div
+                style={{ background: 'linear-gradient(to top, #104F31 4%, rgba(16, 79, 49, 0.25) 45%, transparent 100%)' }}
+                className="absolute inset-0"
+                aria-hidden="true"
+              />
+            </div>
+          )}
+
+          <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:px-8 pt-6 md:pt-0">
             <div className="lg:col-span-7">
               <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-sm text-emerald-100">
                 <Link to="/" className="transition-colors hover:text-brand-gold">Home</Link><ChevronRight size={14} /><span className="text-brand-gold font-semibold">Contact</span>
               </nav>
-              <h1 className="disp mt-6 text-4xl font-semibold leading-[1.05] sm:text-5xl lg:text-[3.4rem]">
+              <h1 className="disp mt-5 text-4xl font-semibold leading-[1.05] sm:text-5xl lg:text-[3.4rem]">
                 <Reveal>Get in touch with</Reveal>
                 <Reveal delay={0.1}><span className="italic text-brand-gold">{site.schoolName}</span></Reveal>
               </h1>
-              <motion.p initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.45, ease }} className="mt-6 max-w-lg text-base leading-relaxed text-emerald-50/90 lg:text-lg">
+              <motion.p initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.45, ease }} className="mt-5 max-w-lg text-base leading-relaxed text-emerald-50/95 lg:text-lg">
                 {p.heroText}
               </motion.p>
               <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.6, ease }} className="mt-8 flex flex-wrap gap-3">
                 <a href={`tel:${PHONE}`} className="sl-sheen inline-flex items-center gap-2 rounded-full bg-brand-orange hover:bg-brand-darkOrange text-white px-7 py-3.5 text-sm sm:text-base font-bold shadow-lg transition-colors"><Phone size={16} /> Call {PHONE_LABEL}</a>
-                <button onClick={() => go('message')} className="inline-flex items-center gap-2 rounded-full border border-white/40 px-6 py-3.5 text-sm sm:text-base font-semibold transition-colors hover:bg-white/10">Send a message <ArrowRight size={16} /></button>
+                <button onClick={() => go('message')} className="inline-flex items-center gap-2 rounded-full border border-white/45 bg-white/10 hover:bg-white/20 backdrop-blur-xs px-6 py-3.5 text-sm sm:text-base font-semibold transition-colors">Send a message <ArrowRight size={16} /></button>
               </motion.div>
             </div>
 
-            <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, delay: 0.5, ease }} className="lg:col-span-5 rounded-3xl border border-white/25 bg-white/10 p-6 backdrop-blur-md">
+            <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, delay: 0.5, ease }} className="lg:col-span-5 rounded-3xl border border-white/25 bg-[#0B2E1D]/70 p-6 backdrop-blur-md shadow-xl">
               <p className="inline-flex items-center gap-2 rounded-full bg-brand-gold px-3.5 py-1 text-xs font-bold uppercase tracking-[0.16em] text-brand-ink">
                 <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand-orange opacity-75" /><span className="relative inline-flex h-2 w-2 rounded-full bg-brand-orange" /></span>
                 School office
@@ -322,10 +357,10 @@ export default function Contact() {
         )}
         <div className="bg-brand-peach leading-none"><Wave /></div>
 
-        {/* CLOSING */}
+        {/* CLOSING WITH BOTH PHONE NUMBERS */}
         <section className="relative overflow-hidden bg-brand-green text-white">
           <div className="sl-dots pointer-events-none absolute inset-0 opacity-[0.14]" aria-hidden="true" />
-          <motion.div {...inView()} className="relative mx-auto flex max-w-6xl flex-col gap-8 px-4 py-14 sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8 lg:py-16">
+          <motion.div {...inView()} className="relative mx-auto flex max-w-6xl flex-col gap-8 px-4 py-14 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8 lg:py-16">
             <div>
               <h2 className="disp text-3xl font-semibold leading-tight md:text-4xl">{p.ctaTitle}</h2>
               <p className="mt-3 max-w-md text-emerald-50">{p.ctaText}</p>
@@ -333,6 +368,9 @@ export default function Contact() {
             <div className="flex shrink-0 flex-wrap gap-3">
               <Link to="/admissions" className="sl-sheen inline-flex items-center gap-2 rounded-full bg-brand-orange hover:bg-brand-darkOrange px-7 py-3.5 text-sm sm:text-base font-bold text-white shadow-lg transition-colors">Apply now <ArrowRight size={16} /></Link>
               <a href={`tel:${PHONE}`} className="inline-flex items-center gap-2 rounded-full border border-white/40 px-6 py-3.5 text-sm sm:text-base font-semibold transition-colors hover:bg-white/10"><Phone size={16} /> {PHONE_LABEL}</a>
+              {site.secondaryPhone && (
+                <a href={`tel:${site.secondaryPhoneTel}`} className="inline-flex items-center gap-2 rounded-full border border-white/40 px-6 py-3.5 text-sm sm:text-base font-semibold transition-colors hover:bg-white/10"><Phone size={16} /> {site.secondaryPhone}</a>
+              )}
             </div>
           </motion.div>
         </section>

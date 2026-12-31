@@ -88,16 +88,13 @@ export const collections = {
   },
 
   gallery: {
-    label: 'Photo Gallery', singular: 'photo', page: '/gallery', titleKey: 'title', dateKey: 'date', newestFirst: true,
-    intro: 'Upload campus, study tour, hospital outreach, and sports photos. Photos automatically organize into album tabs.',
+    label: 'Photo Gallery', singular: 'photo', page: '/gallery', titleKey: 'caption', dateKey: 'updatedAt', newestFirst: true,
+    intro: 'Upload school photos fast. Only the photograph is required—simple description and category are completely optional.',
     fields: [
-      { key: 'title', label: 'Photo title', type: 'text', max: 90, required: true },
-      { key: 'category', label: 'Album category', type: 'text', max: 30, required: true, suggestions: ['Campus & Facilities', 'Study Tours', 'Hospital Outreach', 'Events & Trophies'] },
-      { key: 'date', label: 'Year or date', type: 'text', max: 20, default: '2025' },
-      { key: 'location', label: 'Where it was taken', type: 'text', max: 60, help: 'For example: Wabigalo Campus / Entebbe / Vine Gardens' },
-      { key: 'caption', label: 'Short caption', type: 'textarea', rows: 2, max: 220 },
-      { key: 'image', label: 'Photograph', type: 'photo', altKey: 'imageAlt', aspect: '16/10', required: true },
-      { key: 'featured', label: 'Wide highlight card on Gallery page', type: 'toggle', default: false },
+      { key: 'image', label: 'Photograph', type: 'photo', aspect: '16/10', required: true },
+      { key: 'caption', label: 'Simple description (optional)', type: 'text', max: 140, help: 'Leave blank if the photo speaks for itself.' },
+      { key: 'category', label: 'Category (optional)', type: 'text', max: 30, suggestions: ['Campus & Facilities', 'Study Tours', 'Sports & Swimming', 'Events & Trophies', 'Hospital Outreach'], help: 'Optional album filter—leave blank to simply show in the gallery.' },
+      { key: 'featured', label: 'Make this a wide highlight photo', type: 'toggle', default: false },
       { key: 'published', label: 'Show on the website', type: 'toggle', default: true },
     ],
   },

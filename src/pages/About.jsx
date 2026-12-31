@@ -59,11 +59,11 @@ function WaveDivider({ className = 'text-[#FAF7F2]', top }) {
   );
 }
 
-function BgPhoto({ src, progress, strength = 8, eager = false }) {
+function BgPhoto({ src, progress, strength = 8, eager = false, className = '' }) {
   const reduce = useReducedMotion();
   const y = useTransform(progress, [0, 1], reduce ? ['0%', '0%'] : [`-${strength}%`, `${strength}%`]);
   return (
-    <motion.div style={{ y }} className="absolute -inset-y-[12%] inset-x-0" aria-hidden="true">
+    <motion.div style={{ y }} className={`absolute -inset-y-[12%] inset-x-0 ${className}`} aria-hidden="true">
       {src && <img src={src} alt="" loading={eager ? 'eager' : 'lazy'} decoding="async" onError={hide} className="w-full h-full object-cover scale-105" />}
     </motion.div>
   );
@@ -145,45 +145,70 @@ export default function About() {
   const spot = useMotionTemplate`radial-gradient(460px circle at ${mx}px ${my}px, rgba(251,191,36,0.18), transparent 65%)`;
   const onMove = (e) => { const r = e.currentTarget.getBoundingClientRect(); mx.set(e.clientX - r.left); my.set(e.clientY - r.top); };
 
+  const heroBg = p.heroPhoto || pageDefaults.about.heroPhoto;
+
   return (
     <MotionConfig reducedMotion="user">
       <style>{css}</style>
       <motion.div style={{ scaleX: bar }} className="fixed top-0 inset-x-0 h-[3px] origin-left bg-brand-orange z-[60]" aria-hidden="true" />
       <div className="sl bg-[#FAF7F2] text-[#112118] overflow-x-clip">
 
-        {/* 1. HERO (editable p.heroPhoto) */}
-        <section ref={heroRef} onMouseMove={onMove} className="relative bg-brand-green text-white pt-28 sm:pt-32 lg:pt-36 pb-28 lg:pb-36 overflow-hidden">
-          <BgPhoto src={cdn(p.heroPhoto, 1200)} progress={heroP} strength={6} eager />
-          <div className="absolute inset-0 bg-gradient-to-br from-brand-green/90 via-brand-green/70 to-brand-green/40" aria-hidden="true" />
-          <motion.div style={{ background: spot }} className="absolute inset-0 pointer-events-none" aria-hidden="true" />
-          <div className="sl-float absolute right-[8%] top-28 w-14 h-14 sm:w-16 sm:h-16 rounded-full border border-brand-gold/60" aria-hidden="true" />
+        {/* 1. HERO (Desktop full-bleed background photo + Mobile uncropped 16:9 wide banner) */}
+        <section ref={heroRef} onMouseMove={onMove} className="relative bg-brand-darkGreen text-white pt-[var(--nav-h,88px)] md:pt-44 lg:pt-48 pb-24 lg:pb-32 overflow-hidden">
+          <BgPhoto src={cdn(heroBg, 1600)} progress={heroP} strength={6} eager className="hidden md:block" />
+          <div
+            style={{ background: 'linear-gradient(105deg, rgba(11, 46, 29, 0.90) 0%, rgba(16, 79, 49, 0.78) 55%, rgba(16, 79, 49, 0.45) 100%)' }}
+            className="hidden md:block absolute inset-0"
+            aria-hidden="true"
+          />
+          <motion.div style={{ background: spot }} className="hidden md:block absolute inset-0 pointer-events-none" aria-hidden="true" />
+          <div className="sl-float hidden md:block absolute right-[8%] top-32 w-14 h-14 sm:w-16 sm:h-16 rounded-full border border-brand-gold/60" aria-hidden="true" />
 
-          <motion.div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-12 gap-10 lg:gap-14 items-end">
+          {/* Mobile: uncropped 16:9 wide photo at top */}
+          {heroBg && (
+            <div className="relative md:hidden w-full aspect-[16/9] overflow-hidden bg-brand-darkGreen">
+              <img
+                src={cdn(heroBg, 960)}
+                alt={`${site.fullName} campus`}
+                loading="eager"
+                fetchPriority="high"
+                decoding="async"
+                className="w-full h-full object-cover object-center"
+              />
+              <div
+                style={{ background: 'linear-gradient(to top, #104F31 4%, rgba(16, 79, 49, 0.25) 45%, transparent 100%)' }}
+                className="absolute inset-0"
+                aria-hidden="true"
+              />
+            </div>
+          )}
+
+          <motion.div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 md:pt-0 grid lg:grid-cols-12 gap-10 lg:gap-14 items-end">
             <div className="lg:col-span-7">
               <motion.nav initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.7 }} aria-label="Breadcrumb" className="flex items-center gap-1.5 text-sm font-medium text-emerald-100">
                 <Link to="/" className="hover:text-brand-gold transition-colors">Home</Link>
                 <ChevronRight size={14} />
                 <span className="text-brand-gold font-semibold">About us</span>
               </motion.nav>
-              <h1 className="disp mt-6 text-4xl sm:text-5xl lg:text-[3.6rem] font-semibold leading-[1.05]">
+              <h1 className="disp mt-5 text-4xl sm:text-5xl lg:text-[3.6rem] font-semibold leading-[1.05]">
                 <Reveal>About</Reveal>
                 <Reveal delay={0.1}><span className="text-brand-gold italic">{site.schoolName}</span></Reveal>
                 {site.schoolType && <Reveal delay={0.2}>{site.schoolType}</Reveal>}
               </h1>
-              <motion.p initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.45, ease }} className="mt-6 text-base sm:text-lg text-emerald-50/95 leading-relaxed max-w-lg">
+              <motion.p initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.45, ease }} className="mt-5 text-base sm:text-lg text-emerald-50/95 leading-relaxed max-w-lg">
                 {p.heroText}
               </motion.p>
               <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.6, ease }} className="mt-8 flex flex-wrap gap-3">
                 <Link to="/admissions" className="sl-sheen inline-flex items-center gap-2 bg-brand-orange hover:bg-brand-darkOrange text-white px-7 py-3.5 rounded-full text-sm sm:text-base font-bold shadow-lg transition-colors">
                   Apply for admission <ArrowRight size={16} />
                 </Link>
-                <Link to="/academics" className="inline-flex items-center px-6 py-3.5 rounded-full text-sm sm:text-base font-semibold border border-white/40 hover:bg-white/10 transition-colors">
+                <Link to="/academics" className="inline-flex items-center px-6 py-3.5 rounded-full text-sm sm:text-base font-semibold border border-white/45 bg-white/10 hover:bg-white/20 backdrop-blur-xs transition-colors">
                   See P.L.E. Results
                 </Link>
               </motion.div>
             </div>
 
-            <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, delay: 0.5, ease }} className="lg:col-span-5 rounded-2xl border border-white/25 bg-brand-green/40 backdrop-blur-md p-5 sm:p-6">
+            <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, delay: 0.5, ease }} className="lg:col-span-5 rounded-2xl border border-white/25 bg-[#0B2E1D]/70 backdrop-blur-md p-5 sm:p-6">
               <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-gold">At a glance · Est. {site.foundedYear || '2013'}</p>
               <ul className="mt-3 divide-y divide-white/15">
                 {facts.map(({ icon: Icon, label, text }) => (
@@ -201,7 +226,7 @@ export default function About() {
           <WaveDivider />
         </section>
 
-        {/* 01 BACKGROUND & HISTORY (editable p.welcomePhoto & p.storySmallPhoto) */}
+        {/* 01 BACKGROUND & HISTORY */}
         <section className="py-16 lg:py-28 bg-[#FAF7F2]">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-12 gap-14 lg:gap-16 items-center">
             <div className="lg:col-span-5 relative pb-8 sm:pb-0">
@@ -240,7 +265,7 @@ export default function About() {
           </div>
         </section>
 
-        {/* 02 MISSION | 03 VISION (editable p.visionPhoto) */}
+        {/* 02 MISSION | 03 VISION */}
         <section ref={visRef} className="grid md:grid-cols-2">
           <motion.article {...slide(-1)} className="bg-[#FAF7F2] p-8 sm:p-14 lg:p-20 flex flex-col justify-between">
             <div>
@@ -272,7 +297,7 @@ export default function About() {
           </motion.article>
         </section>
 
-        {/* 04 MOTTO (editable p.mottoPhoto) */}
+        {/* 04 MOTTO */}
         <section ref={bandRef} className="relative bg-brand-green text-white py-24 sm:py-32 lg:py-40 overflow-hidden">
           <BgPhoto src={cdn(p.mottoPhoto, 1200)} progress={bandP} strength={10} />
           <div className="absolute inset-0 bg-brand-green/70" aria-hidden="true" />
@@ -298,7 +323,7 @@ export default function About() {
           </motion.div>
         </section>
 
-        {/* 05 SEVEN COMMITMENTS (all editable in p.objectives with individual photos) */}
+        {/* 05 SEVEN COMMITMENTS */}
         {schoolObjectives.length > 0 && (
           <section className="py-16 lg:py-28 bg-[#FAF7F2]">
             <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-12 gap-10 lg:gap-16 items-start">
@@ -362,7 +387,7 @@ export default function About() {
           </section>
         )}
 
-        {/* 06 CORE VALUES (editable p.valuesPhoto) */}
+        {/* 06 CORE VALUES */}
         {values.length > 0 && (
           <section ref={valRef} className="relative bg-brand-green text-white py-20 lg:py-28 overflow-hidden">
             <BgPhoto src={cdn(p.valuesPhoto, 1100)} progress={valP} strength={8} />
@@ -491,12 +516,12 @@ export default function About() {
           </section>
         )}
 
-        {/* CTA (editable p.ctaPhoto) */}
+        {/* CTA (with both phone numbers) */}
         <section ref={ctaRef} className="relative bg-brand-green text-white overflow-hidden">
           <BgPhoto src={cdn(p.ctaPhoto, 1100)} progress={ctaP} strength={8} />
           <div className="absolute inset-0 bg-gradient-to-r from-brand-green/90 via-brand-green/75 to-brand-green/50" aria-hidden="true" />
           <WaveDivider top />
-          <motion.div {...inView()} className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-24 lg:py-32 flex flex-col md:flex-row md:items-center md:justify-between gap-8">
+          <motion.div {...inView()} className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-24 lg:py-32 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-8">
             <div>
               <h2 className="disp text-3xl md:text-5xl font-semibold leading-tight max-w-xl">{p.ctaTitle}</h2>
               <p className="mt-3 text-emerald-50/95 max-w-md">{p.ctaText}</p>
@@ -508,6 +533,11 @@ export default function About() {
               <a href={`tel:${site.phoneTel}`} className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full text-sm sm:text-base font-semibold border border-white/50 hover:bg-white/10 transition-colors">
                 <Phone size={16} /> {site.phone}
               </a>
+              {site.secondaryPhone && (
+                <a href={`tel:${site.secondaryPhoneTel}`} className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full text-sm sm:text-base font-semibold border border-white/50 hover:bg-white/10 transition-colors">
+                  <Phone size={16} /> {site.secondaryPhone}
+                </a>
+              )}
             </div>
           </motion.div>
         </section>

@@ -5,9 +5,9 @@ import {
   useSpring, useReducedMotion, useMotionValue, useMotionTemplate
 } from 'framer-motion';
 import {
-  Trophy, Palette, Award, Users, Music, Shirt,
+  Trophy, Award, Users, Music, Shirt,
   X, Maximize2, ArrowRight, Phone, ChevronRight, ChevronLeft,
-  Activity, Compass, ShieldCheck
+  Activity, Compass, ShieldCheck, Camera
 } from 'lucide-react';
 import { useSiteInfo } from '../lib/site';
 import { usePage } from '../lib/content';
@@ -166,6 +166,7 @@ export default function StudentLife() {
     official: {
       photos: toPhotoObjs(p.uniformOfficialPhotos, [p.uniformOfficialPhoto1, p.uniformOfficialPhoto2], 'Official school uniform', 800),
       text: p.uniformOfficialText,
+      price: p.uniformOfficialPrice || 'Price: UGX 42,000 · Sweater: UGX 40,000 · Stockings: UGX 15,000 (2 pairs)',
     },
     sportswear: {
       boys: {
@@ -176,12 +177,13 @@ export default function StudentLife() {
         photos: toPhotoObjs(p.uniformGirlsPhotos, [p.uniformGirlsPhoto1, p.uniformGirlsPhoto2], 'Girls sportswear', 800),
         text: p.uniformGirlsText,
       },
+      price: p.uniformSportswearPrice || 'Price: UGX 43,000',
     },
   };
 
   const ribbonHighlights = [
     ...features.map((f) => f.title),
-    'Swimming @ Vine Gardens (50m away)',
+    'Swimming @ Vine Gardens (50m Pool)',
     'Breakfast & Lunch Provided',
     'Health Zone · Montana Medical Chambers',
     ...cards.map((c) => c.title),
@@ -194,10 +196,8 @@ export default function StudentLife() {
   const uniformNum = String(allSections.length + 1).padStart(2, '0');
 
   const reduce = useReducedMotion();
-  const { scrollY, scrollYProgress } = useScroll();
+  const { scrollYProgress } = useScroll();
   const bar = useSpring(scrollYProgress, { stiffness: 120, damping: 30 });
-  const y1 = useTransform(scrollY, [0, 700], [0, reduce ? 0 : -80]);
-  const y2 = useTransform(scrollY, [0, 700], [0, reduce ? 0 : 60]);
   const mx = useMotionValue(380), my = useMotionValue(220);
   const spot = useMotionTemplate`radial-gradient(420px circle at ${mx}px ${my}px, rgba(251,191,36,0.18), transparent 65%)`;
   const onMove = (e) => { const r = e.currentTarget.getBoundingClientRect(); mx.set(e.clientX - r.left); my.set(e.clientY - r.top); };
@@ -215,8 +215,7 @@ export default function StudentLife() {
   }, [box]);
 
   const [kit, setKit] = useState('boys');
-  const heroImg1 = cdn(p.heroPhoto1 || features[0]?.photos[0]?.src || uniform.official.photos[0]?.src, 800);
-  const heroImg2 = cdn(p.heroPhoto2 || features[1]?.photos[0]?.src || uniform.sportswear.boys.photos[0]?.src, 560);
+  const heroBg = p.heroPhoto || p.heroPhoto1 || pageDefaults.studentLife.heroPhoto;
 
   return (
     <MotionConfig reducedMotion="user">
@@ -224,41 +223,63 @@ export default function StudentLife() {
       <motion.div style={{ scaleX: bar }} className="fixed top-0 inset-x-0 h-[3px] origin-left bg-brand-orange z-[60]" aria-hidden="true" />
       <div className="sl bg-brand-cream text-brand-ink overflow-x-clip">
 
-        {/* HERO (editable p.heroPhoto1 & p.heroPhoto2) */}
-        <section onMouseMove={onMove} className="relative bg-brand-green text-white pt-32 lg:pt-36 pb-16 lg:pb-24 overflow-hidden">
-          <div className="sl-dots pointer-events-none absolute inset-0 opacity-[0.14]" aria-hidden="true" />
-          <motion.div style={{ background: spot }} className="pointer-events-none absolute inset-0" aria-hidden="true" />
-          <div className="absolute -right-24 top-10 w-80 h-80 rounded-full bg-brand-orange/20 blur-3xl" aria-hidden="true" />
+        {/* HERO (Centered on Laptop/Tablet + Uncropped 16:9 Wide Photo on Phones) */}
+        <section onMouseMove={onMove} className="relative bg-brand-darkGreen text-white pt-[var(--nav-h,88px)] md:pt-44 lg:pt-48 pb-14 md:pb-24 lg:pb-28 md:min-h-[80vh] md:flex md:items-center overflow-hidden">
+          {heroBg && (
+            <img
+              src={cdn(heroBg, 1600)}
+              alt=""
+              loading="eager"
+              fetchPriority="high"
+              decoding="async"
+              aria-hidden="true"
+              className="hidden md:block absolute inset-0 w-full h-full object-cover object-center"
+            />
+          )}
+          <div
+            style={{ background: 'radial-gradient(circle at center, rgba(11, 46, 29, 0.80) 0%, rgba(16, 79, 49, 0.68) 60%, rgba(11, 46, 29, 0.80) 100%)' }}
+            className="hidden md:block absolute inset-0"
+            aria-hidden="true"
+          />
+          <motion.div style={{ background: spot }} className="hidden md:block pointer-events-none absolute inset-0" aria-hidden="true" />
 
-          <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
-            <div className="lg:col-span-6">
-              <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-sm text-emerald-100">
+          {/* Mobile: uncropped 16:9 wide photo at top */}
+          {heroBg && (
+            <div className="relative md:hidden w-full aspect-[16/9] overflow-hidden bg-brand-darkGreen">
+              <img
+                src={cdn(heroBg, 960)}
+                alt={`${site.fullName} student life`}
+                loading="eager"
+                fetchPriority="high"
+                decoding="async"
+                className="w-full h-full object-cover object-center"
+              />
+              <div
+                style={{ background: 'linear-gradient(to top, #104F31 4%, rgba(16, 79, 49, 0.25) 45%, transparent 100%)' }}
+                className="absolute inset-0"
+                aria-hidden="true"
+              />
+            </div>
+          )}
+
+          <div className="relative w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 md:pt-0">
+            <div className="max-w-3xl mx-auto text-center">
+              <nav aria-label="Breadcrumb" className="flex items-center justify-center gap-1.5 text-sm text-emerald-100">
                 <Link to="/" className="hover:text-brand-gold transition-colors">Home</Link>
                 <ChevronRight size={14} />
                 <span className="text-brand-gold font-semibold">Student life</span>
               </nav>
-              <h1 className="disp mt-6 text-4xl sm:text-5xl lg:text-[3.4rem] font-semibold leading-[1.06]">
+              <h1 className="disp mt-5 text-4xl sm:text-5xl lg:text-[3.8rem] font-semibold leading-[1.06]">
                 <Reveal>Student life at</Reveal>
                 <Reveal delay={0.1}><span className="text-brand-gold italic">{site.schoolName}</span></Reveal>
               </h1>
-              <motion.p initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.4, ease }} className="mt-6 max-w-lg text-base lg:text-lg leading-relaxed text-emerald-50/95">
+              <motion.p initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.4, ease }} className="mt-6 max-w-2xl mx-auto text-base lg:text-lg leading-relaxed text-emerald-50/95">
                 {p.heroText}
               </motion.p>
-              <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.55, ease }} className="mt-8 flex flex-wrap gap-3">
+              <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.55, ease }} className="mt-8 flex flex-wrap justify-center gap-3">
                 {features[0] && <button onClick={() => go(features[0].id)} className="sl-sheen inline-flex items-center gap-2 rounded-full bg-brand-orange hover:bg-brand-darkOrange text-white px-7 py-3.5 text-base font-bold shadow-lg transition-colors">Explore student life <ArrowRight size={16} /></button>}
-                <Link to="/admissions" className="inline-flex items-center rounded-full border border-white/40 hover:bg-white/10 text-white px-6 py-3.5 text-base font-semibold transition-colors">Apply for admission</Link>
+                <Link to="/gallery" className="inline-flex items-center gap-2 rounded-full border border-white/50 bg-white/15 hover:bg-white/25 backdrop-blur-xs text-white px-6 py-3.5 text-base font-semibold transition-colors"><Camera size={16} /> Photo Gallery</Link>
               </motion.div>
-            </div>
-
-            <div className="relative h-[380px] sm:h-[460px] lg:col-span-6">
-              <motion.div style={{ y: y1 }} className="absolute right-0 top-0 h-[78%] w-[68%] rotate-2 overflow-hidden rounded-3xl shadow-2xl border-4 border-white/25">
-                <Photo loading="eager" fetchPriority="high" src={heroImg1} alt={p.heroTag1 || 'Student life'} icon={Trophy} className="h-full w-full object-cover" />
-              </motion.div>
-              <motion.div style={{ y: y2 }} className="absolute bottom-0 left-0 h-[52%] w-[48%] -rotate-6 rounded-2xl bg-brand-orange p-2 pb-6 shadow-2xl">
-                <Photo loading="eager" src={heroImg2} alt={p.heroTag2 || 'Student activities'} icon={Palette} className="h-full w-full rounded-xl object-cover" />
-              </motion.div>
-              {p.heroTag1 && <motion.span animate={{ y: [0, -10, 0] }} transition={{ repeat: Infinity, duration: 5, ease: 'easeInOut' }} className="absolute left-2 top-10 rounded-full bg-brand-gold text-brand-ink px-4 py-2 text-xs font-bold shadow-xl">{p.heroTag1}</motion.span>}
-              {p.heroTag2 && <motion.span animate={{ y: [0, 10, 0] }} transition={{ repeat: Infinity, duration: 6, ease: 'easeInOut' }} className="absolute bottom-24 right-2 rounded-full bg-white text-brand-green px-4 py-2 text-xs font-bold shadow-xl">{p.heroTag2}</motion.span>}
             </div>
           </div>
         </section>
@@ -304,8 +325,15 @@ export default function StudentLife() {
           <section className="relative overflow-hidden bg-brand-green py-20 text-white lg:py-28">
             <div className="sl-dots pointer-events-none absolute inset-0 opacity-[0.14]" aria-hidden="true" />
             <div className="relative mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-              <Eyebrow n={`${String(features.length + 1).padStart(2, '0')} to ${String(allSections.length).padStart(2, '0')}`} light>More ways to shine</Eyebrow>
-              <h2 className="disp mt-3 max-w-xl text-3xl font-semibold leading-tight md:text-5xl">Every child finds something they love</h2>
+              <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+                <div>
+                  <Eyebrow n={`${String(features.length + 1).padStart(2, '0')} to ${String(allSections.length).padStart(2, '0')}`} light>More ways to shine</Eyebrow>
+                  <h2 className="disp mt-3 max-w-xl text-3xl font-semibold leading-tight md:text-5xl">Every child finds something they love</h2>
+                </div>
+                <Link to="/gallery" className="sl-sheen inline-flex items-center gap-2 self-start rounded-full bg-brand-gold hover:bg-white text-brand-ink px-6 py-3 text-sm font-bold shadow-lg transition-colors shrink-0">
+                  <Camera size={16} /> View more in Gallery <ArrowRight size={15} />
+                </Link>
+              </div>
               <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
                 {cards.map((c, i) => {
                   const Icon = c.icon;
@@ -344,7 +372,7 @@ export default function StudentLife() {
                 <div className="p-7 sm:p-8">
                   <h3 className="disp text-2xl font-semibold text-brand-green">Official school uniform</h3>
                   <p className="mt-3 text-base leading-relaxed text-[#4A5D52]">{uniform.official.text}</p>
-                  <p className="mt-4 text-sm font-bold text-brand-orange">Price: UGX 40,000 · Sweater: UGX 40,000 · Stockings: UGX 15,000 (2 pairs)</p>
+                  {uniform.official.price && <p className="mt-4 text-sm font-bold text-brand-orange">{uniform.official.price}</p>}
                 </div>
               </motion.article>
 
@@ -356,18 +384,23 @@ export default function StudentLife() {
                     <Seg id="kit" value={kit} onChange={setKit} options={[['boys', 'Boys'], ['girls', 'Girls']]} />
                   </div>
                   <p key={kit} className="sl-in mt-3 text-base leading-relaxed text-[#4A5D52]">{uniform.sportswear[kit].text}</p>
-                  <p className="mt-4 text-sm font-bold text-brand-orange">Price: UGX 42,000</p>
+                  {uniform.sportswear.price && <p className="mt-4 text-sm font-bold text-brand-orange">{uniform.sportswear.price}</p>}
                 </div>
               </motion.article>
             </div>
-            <p className="mt-8 text-sm text-[#4A5D52] text-center">Questions about sizes or where to buy? <a href={`https://wa.me/${WHATSAPP}?text=${encodeURIComponent('Hello, I have a question about school uniforms and sportswear.')}`} target="_blank" rel="noreferrer" className="font-bold text-brand-orange underline underline-offset-4">Ask us on WhatsApp</a>.</p>
+            <div className="mt-8 flex flex-wrap items-center justify-between gap-4 text-sm text-[#4A5D52]">
+              <p>Questions about sizes or where to buy? <a href={`https://wa.me/${WHATSAPP}?text=${encodeURIComponent('Hello, I have a question about school uniforms and sportswear.')}`} target="_blank" rel="noreferrer" className="font-bold text-brand-orange underline underline-offset-4">Ask us on WhatsApp</a>.</p>
+              <Link to="/gallery" className="inline-flex items-center gap-1.5 font-bold text-brand-green hover:text-brand-orange transition-colors">
+                <Camera size={15} /> View more photos in Gallery <ArrowRight size={14} />
+              </Link>
+            </div>
           </div>
         </section>
 
-        {/* CTA */}
+        {/* CTA WITH BOTH PHONE NUMBERS */}
         <section className="relative overflow-hidden bg-brand-green text-white">
           <div className="sl-dots pointer-events-none absolute inset-0 opacity-[0.14]" aria-hidden="true" />
-          <motion.div {...inView()} className="relative mx-auto flex max-w-6xl flex-col gap-8 px-4 py-16 sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8 lg:py-20">
+          <motion.div {...inView()} className="relative mx-auto flex max-w-6xl flex-col gap-8 px-4 py-16 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8 lg:py-20">
             <div>
               <h2 className="disp text-3xl font-semibold leading-tight md:text-4xl">{p.ctaTitle}</h2>
               <p className="mt-3 max-w-md text-emerald-50/90">{p.ctaText}</p>
@@ -375,6 +408,9 @@ export default function StudentLife() {
             <div className="flex shrink-0 flex-wrap gap-3">
               <Link to="/admissions" className="sl-sheen inline-flex items-center gap-2 rounded-full bg-brand-orange hover:bg-brand-darkOrange text-white px-7 py-3.5 text-base font-bold shadow-lg transition-colors">Apply now <ArrowRight size={16} /></Link>
               <a href={`tel:${PHONE}`} className="inline-flex items-center gap-2 rounded-full border border-white/40 hover:bg-white/10 text-white px-6 py-3.5 text-base font-semibold transition-colors"><Phone size={16} /> {PHONE_LABEL}</a>
+              {site.secondaryPhone && (
+                <a href={`tel:${site.secondaryPhoneTel}`} className="inline-flex items-center gap-2 rounded-full border border-white/40 hover:bg-white/10 text-white px-6 py-3.5 text-base font-semibold transition-colors"><Phone size={16} /> {site.secondaryPhone}</a>
+              )}
             </div>
           </motion.div>
         </section>

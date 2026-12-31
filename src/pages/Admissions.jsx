@@ -1,15 +1,16 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  motion, MotionConfig, useScroll, useTransform, useSpring, useReducedMotion, useMotionValue, useMotionTemplate
+  motion, MotionConfig, useScroll, useSpring, useReducedMotion, useMotionValue, useMotionTemplate
 } from 'framer-motion';
 import {
   Phone, MessageCircle, Mail, Check, ArrowRight, ChevronRight, Clock,
-  FileText, Send, RotateCcw, ClipboardList, Landmark, CreditCard, ShieldCheck, AlertCircle, Smartphone, Award
+  FileText, Send, RotateCcw, ClipboardList, Landmark, CreditCard, ShieldCheck, AlertCircle
 } from 'lucide-react';
 import { useSiteInfo, daysLabel, intl } from '../lib/site';
 import { usePage } from '../lib/content';
 import { pageDefaults } from '../lib/pageDefaults';
+import { cdn } from '../lib/cloudinary';
 import { Eyebrow, Reveal, usePageMeta } from '../components/ui';
 
 const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -177,7 +178,7 @@ export default function Admissions() {
   ].filter(Boolean);
 
   const reduce = useReducedMotion();
-  const { scrollY, scrollYProgress } = useScroll();
+  const { scrollYProgress } = useScroll();
   const bar = useSpring(scrollYProgress, { stiffness: 120, damping: 30 });
 
   const mx = useMotionValue(380), my = useMotionValue(220);
@@ -215,15 +216,17 @@ export default function Admissions() {
     if (s === 1) { if (!f.child.trim()) e.child = 'Please enter the child’s name'; if (!f.level) e.level = 'Please choose a class'; }
     setErrs(e); return !Object.keys(e).length;
   };
-  const nextStep = () => validate(step) && setStep((s) => s + 1);
+  const formRef = useRef(null);
+  const scrollToForm = () => setTimeout(() => formRef.current?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'nearest' }), 50);
+  const nextStep = () => { if (validate(step)) { setStep((s) => s + 1); scrollToForm(); } };
+  const prevStep = () => { setStep((s) => s - 1); scrollToForm(); };
   const message = `Hello ${site.fullName}, I would like to apply for admission.\n\nParent or guardian: ${f.parent}\nPhone: ${f.phone}\nEmail: ${f.email || '-'}\n\nChild: ${f.child}\nDate of birth: ${f.dob || '-'}\nClass applying for: ${f.level}\nSection: ${f.section}\nPrevious school: ${f.prev || '-'}\nMessage: ${f.note || '-'}`;
   const waLink = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(message)}`;
   const mailLink = `mailto:${EMAIL}?subject=${encodeURIComponent('Admission application: ' + f.child)}&body=${encodeURIComponent(message)}`;
   const markSent = () => setSent(true);
-  const formRef = useRef(null);
-  const firstRun = useRef(true);
-  useEffect(() => { if (firstRun.current) { firstRun.current = false; return; } formRef.current?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'nearest' }); }, [step]);
   const reset = () => { setF({ parent: '', phone: '', email: '', child: '', dob: '', level: '', section: 'Day', prev: '', note: '' }); setStep(0); setSent(false); };
+
+  const heroBg = p.heroPhoto || pageDefaults.admissions.heroPhoto;
 
   return (
     <MotionConfig reducedMotion="user">
@@ -231,37 +234,70 @@ export default function Admissions() {
       <motion.div style={{ scaleX: bar }} className="fixed top-0 inset-x-0 h-[3px] origin-left bg-brand-orange z-[60]" aria-hidden="true" />
       <div className="sl bg-brand-cream text-brand-ink overflow-x-clip">
 
-        {/* HERO */}
-        <section onMouseMove={onMove} className="relative bg-brand-green text-white pt-32 lg:pt-36 pb-16 lg:pb-24 overflow-hidden">
-          <div className="sl-dots pointer-events-none absolute inset-0 opacity-[0.14]" aria-hidden="true" />
-          <motion.div style={{ background: spot }} className="pointer-events-none absolute inset-0" aria-hidden="true" />
-          <div className="absolute -right-24 top-10 w-80 h-80 rounded-full bg-brand-orange/20 blur-3xl" aria-hidden="true" />
+        {/* HERO (Desktop full-bleed background photo + Mobile uncropped 16:9 wide banner) */}
+        <section onMouseMove={onMove} className="relative bg-brand-darkGreen text-white pt-[var(--nav-h,88px)] md:pt-44 lg:pt-48 pb-14 md:pb-20 lg:pb-24 overflow-hidden">
+          {heroBg && (
+            <img
+              src={cdn(heroBg, 1600)}
+              alt=""
+              loading="eager"
+              fetchPriority="high"
+              decoding="async"
+              aria-hidden="true"
+              className="hidden md:block absolute inset-0 w-full h-full object-cover object-center"
+            />
+          )}
+          <div
+            style={{ background: 'linear-gradient(105deg, rgba(11, 46, 29, 0.90) 0%, rgba(16, 79, 49, 0.78) 55%, rgba(16, 79, 49, 0.50) 100%)' }}
+            className="hidden md:block absolute inset-0"
+            aria-hidden="true"
+          />
+          <motion.div style={{ background: spot }} className="hidden md:block pointer-events-none absolute inset-0" aria-hidden="true" />
 
-          <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-12 gap-10 lg:gap-14 items-end">
+          {/* Mobile: uncropped 16:9 wide photo at top */}
+          {heroBg && (
+            <div className="relative md:hidden w-full aspect-[16/9] overflow-hidden bg-brand-darkGreen">
+              <img
+                src={cdn(heroBg, 960)}
+                alt={`${site.fullName} admissions`}
+                loading="eager"
+                fetchPriority="high"
+                decoding="async"
+                className="w-full h-full object-cover object-center"
+              />
+              <div
+                style={{ background: 'linear-gradient(to top, #104F31 4%, rgba(16, 79, 49, 0.25) 45%, transparent 100%)' }}
+                className="absolute inset-0"
+                aria-hidden="true"
+              />
+            </div>
+          )}
+
+          <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 md:pt-0 grid lg:grid-cols-12 gap-10 lg:gap-14 items-end">
             <div className="lg:col-span-7">
               <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-sm text-emerald-100">
                 <Link to="/" className="hover:text-brand-gold transition-colors">Home</Link>
                 <ChevronRight size={14} />
                 <span className="text-brand-gold font-semibold">Admissions</span>
               </nav>
-              <h1 className="disp mt-6 text-4xl sm:text-5xl lg:text-[3.5rem] font-semibold leading-[1.06]">
+              <h1 className="disp mt-5 text-4xl sm:text-5xl lg:text-[3.5rem] font-semibold leading-[1.06]">
                 <Reveal>Admissions & Fees at</Reveal>
                 <Reveal delay={0.1}><span className="text-brand-gold italic">{site.schoolName}</span></Reveal>
               </h1>
-              <motion.p initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.4, ease }} className="mt-6 text-lg text-emerald-50/95 leading-relaxed max-w-xl">
+              <motion.p initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.4, ease }} className="mt-5 text-base sm:text-lg text-emerald-50/95 leading-relaxed max-w-xl">
                 {p.heroText}
               </motion.p>
               <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.55, ease }} className="mt-8 flex flex-wrap gap-3">
                 <button onClick={() => go('apply')} className="sl-sheen inline-flex items-center gap-2 rounded-full bg-brand-orange hover:bg-brand-darkOrange text-white px-7 py-3.5 text-base font-bold shadow-lg transition-all hover:-translate-y-0.5">
                   Apply online <ArrowRight size={17} />
                 </button>
-                <a href={`tel:${PHONE}`} className="inline-flex items-center gap-2 rounded-full border border-white/40 hover:bg-white/10 text-white px-6 py-3.5 text-base font-semibold transition-colors">
+                <a href={`tel:${PHONE}`} className="inline-flex items-center gap-2 rounded-full border border-white/45 bg-white/10 hover:bg-white/20 backdrop-blur-xs text-white px-6 py-3.5 text-base font-semibold transition-colors">
                   <Phone size={17} /> Call {PHONE_LABEL}
                 </a>
               </motion.div>
             </div>
 
-            <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.85, delay: 0.45, ease }} className="lg:col-span-5 rounded-3xl border border-white/25 bg-white/10 backdrop-blur-md p-6 shadow-xl">
+            <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.85, delay: 0.45, ease }} className="lg:col-span-5 rounded-3xl border border-white/25 bg-[#0B2E1D]/70 backdrop-blur-md p-6 shadow-xl">
               <p className="inline-flex items-center gap-2 rounded-full bg-brand-gold text-brand-ink px-3.5 py-1 text-xs font-bold uppercase tracking-[0.16em]">
                 <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full rounded-full bg-brand-orange opacity-75 animate-ping" /><span className="relative inline-flex h-2 w-2 rounded-full bg-brand-orange" /></span>
                 Registration is open
@@ -318,7 +354,7 @@ export default function Admissions() {
           </section>
         )}
 
-        {/* 02 REQUIREMENTS (Warm Apricot Cream - Zero Whiteness!) */}
+        {/* 02 REQUIREMENTS */}
         {activeReq && (
           <section id="requirements" className="scroll-mt-36 bg-brand-peach py-20 lg:py-28 border-y border-brand-green/10">
             <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-14">
@@ -502,7 +538,7 @@ export default function Admissions() {
           </section>
         )}
 
-        {/* 04 CONTACT AND HOURS (TWO SEPARATE CLICKABLE NUMBERS ON BOTH CARDS!) */}
+        {/* 04 CONTACT AND HOURS */}
         <section id="contact" className="scroll-mt-36 py-16 lg:py-28 bg-brand-peach border-y border-brand-green/10">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
             <LiveEyebrow n="04">Contact and hours</LiveEyebrow>
@@ -664,7 +700,7 @@ export default function Admissions() {
                   </div>
 
                   <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
-                    {step > 0 ? <button onClick={() => setStep((s) => s - 1)} className="rounded-full px-6 py-3 text-sm font-semibold hover:bg-stone-100 transition-colors">Back</button> : <span />}
+                    {step > 0 ? <button onClick={prevStep} className="rounded-full px-6 py-3 text-sm font-semibold hover:bg-stone-100 transition-colors">Back</button> : <span />}
                     {step < 2 ? (
                       <button onClick={nextStep} className="sl-sheen inline-flex items-center gap-2 rounded-full bg-brand-orange px-8 py-3.5 text-base font-bold text-white shadow-lg transition-all hover:-translate-y-0.5">Continue <ArrowRight size={17} /></button>
                     ) : (

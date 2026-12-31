@@ -33,11 +33,8 @@ const sections = {
         { key: 'badge', label: 'Yellow badge wording', type: 'text', max: 50 },
         { key: 'words', label: 'Rotating words (comma-separated)', type: 'text', max: 140, help: 'e.g. potential, confidence, creativity, curiosity, character, leadership' },
         { key: 'heroText', label: 'Intro paragraph', type: 'textarea', rows: 3, max: 320 },
-        { key: 'heroBadgeTitle', label: 'Floating white card title', type: 'text', max: 40 },
-        { key: 'heroBadgeSub', label: 'Floating white card subtitle', type: 'text', max: 50 },
         { key: 'heroHighlights', label: 'Three check highlights (one per line)', type: 'textarea', rows: 3, max: 160 },
-        { key: 'heroMainPhoto', label: 'Main arch photo (Portrait 4:5)', type: 'photo', aspect: '4/5' },
-        { key: 'heroSmallPhoto', label: 'Small tilted photo (Square 1:1)', type: 'photo', aspect: '1/1' },
+        { key: 'heroBgPhoto', label: 'Hero background photo — School Block (Landscape 16:9)', type: 'photo', aspect: '16/9' },
       ],
     },
     {
@@ -145,7 +142,7 @@ const sections = {
       title: 'Top banner (Hero) & At-a-glance facts',
       fields: [
         { key: 'heroText', label: 'Top intro paragraph', type: 'textarea', rows: 3, max: 300 },
-        { key: 'heroPhoto', label: 'Hero background photo behind header (16:9)', type: 'photo', aspect: '16/9' },
+        { key: 'heroPhoto', label: 'Hero background photo (Landscape 16:9)', type: 'photo', aspect: '16/9' },
         { key: 'sectionsText', label: 'Sections summary', type: 'text', max: 60 },
         { key: 'levelsText', label: 'School levels', type: 'text', max: 60 },
       ],
@@ -249,9 +246,7 @@ const sections = {
       text: 'Individual exam years (2020, 2024, 2025...) and Pioneer profiles are edited under “P.L.E. Results” and “Pioneers & Alumni” in the sidebar. The Home page P.L.E. & Pioneers Honor Roll is edited under the Home tab.',
       fields: [
         { key: 'heroText', label: 'Top intro paragraph', type: 'textarea', rows: 3, max: 320 },
-        { key: 'heroStatTitle', label: 'Floating card bold figure (e.g. 93% Div 1)', type: 'text', max: 30 },
-        { key: 'heroStatSub', label: 'Floating card subtitle', type: 'text', max: 50 },
-        { key: 'heroPhoto', label: 'Top arched hero photo (Portrait 4:5)', type: 'photo', aspect: '4/5' },
+        { key: 'heroPhoto', label: 'Hero background photo (Landscape 16:9)', type: 'photo', aspect: '16/9' },
       ],
     },
     {
@@ -269,6 +264,7 @@ const sections = {
       title: 'Top banner & How to apply',
       fields: [
         { key: 'heroText', label: 'Intro paragraph', type: 'textarea', rows: 3, max: 300 },
+        { key: 'heroPhoto', label: 'Hero background photo (Landscape 16:9)', type: 'photo', aspect: '16/9' },
         {
           key: 'steps', label: 'Application steps', type: 'list', singular: 'step',
           blank: { title: '', text: '' },
@@ -287,6 +283,7 @@ const sections = {
         { key: 'nurseryRequirements', label: 'First tab checklist', type: 'textarea', rows: 6, max: 1000 },
         { key: 'primaryTitle', label: 'Second tab label', type: 'text', max: 30 },
         { key: 'primaryRequirements', label: 'Second tab checklist', type: 'textarea', rows: 6, max: 1000 },
+        { key: 'boardersRequirements', label: 'Boarders Checklist (one item per line)', type: 'textarea', rows: 7, max: 1400 },
       ],
     },
     {
@@ -323,18 +320,15 @@ const sections = {
 
   studentLife: [
     {
-      title: 'Top banner (Hero collage photos)',
+      title: 'Top banner (Hero)',
       fields: [
         { key: 'heroText', label: 'Intro paragraph', type: 'textarea', rows: 2, max: 260 },
-        { key: 'heroTag1', label: 'Yellow floating pill', type: 'text', max: 30 },
-        { key: 'heroTag2', label: 'White floating pill', type: 'text', max: 30 },
-        { key: 'heroPhoto1', label: 'Large hero photo (right)', type: 'photo', aspect: '4/5' },
-        { key: 'heroPhoto2', label: 'Smaller tilted hero photo (left)', type: 'photo', aspect: '1/1' },
+        { key: 'heroPhoto', label: 'Hero background photo (Landscape 16:9)', type: 'photo', aspect: '16/9' },
       ],
     },
     {
       title: 'Featured activity rows (unlimited slideshow photos)',
-      text: 'Add as many photos as you like to any row (Study Tours, Sports & Swimming, Health Zone, etc.).',
+      text: 'Add as many photos as you like to any row (Football, Netball, Study Tours, Swimming, etc.).',
       fields: [
         {
           key: 'features', label: 'Featured activities', type: 'list', singular: 'activity row',
@@ -367,11 +361,13 @@ const sections = {
       title: 'School uniform & Sportswear (unlimited photos)',
       fields: [
         { key: 'uniformOfficialText', label: 'Official uniform description', type: 'textarea', rows: 2, max: 280 },
+        { key: 'uniformOfficialPrice', label: 'Official uniform price line', type: 'text', max: 120 },
         { key: 'uniformOfficialPhotos', label: 'Official uniform photos', type: 'photos', aspect: '16/10' },
         { key: 'uniformBoysText', label: 'Boys sportswear description', type: 'textarea', rows: 2, max: 240 },
         { key: 'uniformBoysPhotos', label: 'Boys sportswear photos', type: 'photos', aspect: '16/10' },
         { key: 'uniformGirlsText', label: 'Girls sportswear description', type: 'textarea', rows: 2, max: 240 },
         { key: 'uniformGirlsPhotos', label: 'Girls sportswear photos', type: 'photos', aspect: '16/10' },
+        { key: 'uniformSportswearPrice', label: 'Sportswear price line', type: 'text', max: 80 },
       ],
     },
     {
@@ -388,6 +384,7 @@ const sections = {
       title: 'Top banner, Topics & Directions',
       fields: [
         { key: 'heroText', label: 'Intro paragraph', type: 'textarea', rows: 3, max: 260 },
+        { key: 'heroPhoto', label: 'Hero background photo (Landscape 16:9)', type: 'photo', aspect: '16/9' },
         { key: 'topics', label: 'Message form topics (comma-separated)', type: 'text', max: 160 },
         { key: 'landmarks', label: 'Landmarks / directions tip (optional)', type: 'textarea', rows: 2, max: 220 },
       ],
@@ -425,6 +422,10 @@ function normalizePageData(tabKey, raw) {
   const merged = deepMerge(pageDefaults[tabKey], raw || undefined);
   const cleanDoc = {};
   Object.keys(pageDefaults[tabKey]).forEach((k) => { cleanDoc[k] = merged[k]; });
+
+  if (tabKey === 'admissions' && Array.isArray(cleanDoc.boardersRequirements)) {
+    cleanDoc.boardersRequirements = cleanDoc.boardersRequirements.join('\n');
+  }
 
   if (tabKey === 'studentLife' && raw) {
     if (Array.isArray(raw.features)) {

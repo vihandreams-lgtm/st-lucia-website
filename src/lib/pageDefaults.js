@@ -10,6 +10,7 @@ export const pageDefaults = {
     heroBadgeTitle: 'Day & Boarding',
     heroBadgeSub: 'UNEB Centre No. 670212',
     heroHighlights: 'Founded 2013 · MoES Registered\nUNEB Centre No. 670212\nDay & Boarding (Baby – P.7)',
+    heroBgPhoto: img('photo-1580582932707-520aed937b7b', 1600),
     heroMainPhoto: img('photo-1509062522246-3755977927d7', 960),
     heroSmallPhoto: img('photo-1577896851231-70ef18881754', 600),
     welcomeTitle: 'St. Lucia Learning Centre: raising self-reliant, innovative learners since 2013.',
@@ -53,7 +54,7 @@ export const pageDefaults = {
     spacesHeading: 'Learning & campus life at St. Lucia',
     spaces: [
       { title: 'Day & Boarding Care', text: 'A warm, disciplined home for day scholars and boarders—including parents working across borders—with nutritious breakfast and lunch.', photo: img('photo-1588072432836-e10032774350', 900) },
-      { title: 'Swimming & Co-Curriculars', text: 'Weekly swimming lessons at Vine Gardens (50m away), winning football & netball teams, MDD, study tours, and five active pupil clubs.', photo: img('photo-1503676260728-1c00da094a0b', 900) },
+      { title: 'Swimming & Co-Curriculars', text: 'Weekly swimming lessons at Vine Gardens (50m pool), winning football & netball teams, MDD, study tours, and five active pupil clubs.', photo: img('photo-1503676260728-1c00da094a0b', 900) },
     ],
     ctaTitle: 'Give your child a strong foundation at St. Lucia Learning Centre',
     ctaText: 'Registration is in progress from Baby Class to Primary Seven. Apply online or call us today.',
@@ -62,7 +63,7 @@ export const pageDefaults = {
 
   about: {
     heroText: 'Initiated in 2013 in Wabigalo, Mityana to provide quality, affordable education for children aged 4 to 15—registered by MoES and an official UNEB sitting centre (670212).',
-    heroPhoto: img('photo-1580582932707-520aed937b7b', 1200),
+    heroPhoto: img('photo-1580582932707-520aed937b7b', 1600),
     sectionsText: 'Day & Boarding · Mixed School',
     levelsText: 'Nursery (Baby–Top) & Primary (P.1–P.7)',
     welcomePhoto: img('photo-1577896851231-70ef18881754', 900),
@@ -111,7 +112,7 @@ export const pageDefaults = {
     heroText: 'From our pioneer Primary Seven class in 2020 (13 candidates, 7 First Grades) to becoming an official UNEB Sitting Centre in 2024—explore every exam year and see where our graduates shine today.',
     heroStatTitle: '93% Div 1',
     heroStatSub: '14 of 15 in 2024 · Best: Agg. 7',
-    heroPhoto: img('photo-1577896851231-70ef18881754', 960),
+    heroPhoto: img('photo-1577896851231-70ef18881754', 1600),
     ctaTitle: 'Your child’s success story starts here',
     ctaText: 'Registration is open from Baby Class to Primary Seven (Day & Boarding) at UNEB Centre No. 670212.',
     ctaPhoto: img('photo-1427504494785-3a9ca7044f45', 1200),
@@ -131,6 +132,7 @@ export const pageDefaults = {
 
   admissions: {
     heroText: 'Registration is in progress for Nursery (Baby–Top) and Primary (P.1–P.7), Day and Boarding. Admission & interview fee: UGX 22,000.',
+    heroPhoto: img('photo-1588072432836-e10032774350', 1600),
     steps: [
       { title: 'Enquire', text: 'Call 0772 395 977 / 0703 536 925, WhatsApp us, or visit our campus in Wabigalo, Mityana.' },
       { title: 'Apply & Interview', text: 'Submit your online application below or at the school office (Interview fee: UGX 22,000).' },
@@ -164,13 +166,14 @@ export const pageDefaults = {
     heroText: 'Beyond the classroom, St. Lucia pupils swim, compete in trophy-winning sports, tour Uganda, keep poultry, lead as prefects, and grow in faith and character.',
     heroTag1: 'Swimming & Sports',
     heroTag2: 'Study Tours & MDD',
+    heroPhoto: img('photo-1763639700456-e243b444c974', 1600),
     heroPhoto1: img('photo-1763639700456-e243b444c974', 900),
     heroPhoto2: img('photo-1503676260728-1c00da094a0b', 640),
     features: [
       {
         id: 'sports',
         title: 'Football, Netball & Swimming',
-        text: 'Our trophy-winning Football and Netball teams train with teamwork and discipline, while our partnership with Vine Gardens (just 50 metres away) gives every pupil weekly swimming lessons as an essential life skill.',
+        text: 'Our trophy-winning Football and Netball teams train with teamwork and discipline, while our partnership with Vine Gardens (50-metre pool) gives pupils weekly swimming lessons as an essential life skill.',
         tags: 'Football Champions, Netball, Swimming @ Vine Gardens',
         photos: [img('photo-1763639700456-e243b444c974', 1000), img('photo-1588075592446-265fd1e6e76f', 1000)],
       },
@@ -196,21 +199,24 @@ export const pageDefaults = {
       { id: 'clubs', title: 'Debating & Faith', text: 'Active Debating Club sharpens public speaking while pupils from all lawful faiths grow spiritually together.', tags: 'Debate, Spiritual Growth', photos: [img('photo-1588075592405-d3d4f0846961', 700)] },
     ],
     uniformOfficialText: 'Smart crisp white shirt/blouse paired with emerald green tie and green skirt/shorts (UGX 42,000), complemented by our warm school sweater (UGX 40,000) and stockings (UGX 15,000 for 2 pairs).',
+    uniformOfficialPrice: 'Price: UGX 42,000 · Sweater: UGX 40,000 · Stockings: UGX 15,000 (2 pairs)',
     uniformOfficialPhotos: [img('photo-1588072432836-e10032774350', 800), img('photo-1771765767087-ce71e4a7916a', 800)],
     uniformBoysText: 'Durable, bright sportswear (UGX 43,000) worn by boys during PE, inter-house football, athletics, and school tours.',
     uniformBoysPhotos: [img('photo-1763639700456-e243b444c974', 800), img('photo-1581726707445-75cbe4efc586', 800)],
     uniformGirlsText: 'Comfortable, smart sportswear (UGX 43,000) worn by girls during netball, athletics, PE, and outdoor adventures.',
     uniformGirlsPhotos: [img('photo-1588075592446-265fd1e6e76f', 800), img('photo-1771765812031-22653b4c70a6', 800)],
+    uniformSportswearPrice: 'Price: UGX 43,000',
     ctaTitle: 'See vibrant student life in person',
     ctaText: 'Visit St. Lucia Learning Centre in Wabigalo, Mityana, or start your child’s application today.',
   },
 
   contact: {
     heroText: 'Questions about admissions, school fees, study tours, or visiting our campus in Wabigalo, Mityana? Call, WhatsApp, or send us a message.',
+    heroPhoto: img('photo-1503676260728-1c00da094a0b', 1600),
     topics: 'Admissions, Fees & Bank Info, Book a Visit, PLE Results, General Question',
-    landmarks: "Located in Magala 'A' Cell (LC1), South Ward, Ttamu Division, Mityana Municipality (Wabigalo) — just 50 metres from Vine Gardens.",
+    landmarks: "Located in Magala 'A' Cell (LC1), South Ward, Ttamu Division, Mityana Municipality (Wabigalo).",
     faqs: [
-      { q: 'Where is St. Lucia Learning Centre located?', a: "We are located in Wabigalo, Mityana — Magala 'A' Cell (LC1), South Ward, Ttamu Division, Mityana Municipality, just 50 metres from Vine Gardens." },
+      { q: 'Where is St. Lucia Learning Centre located?', a: "We are located in Wabigalo, Mityana — Magala 'A' Cell (LC1), South Ward, Ttamu Division, Mityana Municipality." },
       { q: 'Is the school registered with MoES and UNEB?', a: 'Yes! Fully registered by the Ministry of Education and Sports (Nursery: MoESTS/ECD/06/2016/01 · Primary: PPS/S/667) with official UNEB Centre No. 670212.' },
       { q: 'Do you offer both Day and Boarding sections?', a: 'Yes. We admit both day and boarding pupils from Baby Class through Primary Seven, serving families across Uganda and parents working abroad.' },
       { q: 'Are meals provided at school?', a: 'Yes! Breakfast and lunch are provided at school, and pupils benefit from our Health Zone & counseling partnership with Montana Medical Chambers (Mengo, Kampala).' },

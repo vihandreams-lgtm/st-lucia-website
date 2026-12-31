@@ -33,9 +33,9 @@ const safeSpacePhoto = (src) =>
 
 const pillarIcons = [Trophy, ShieldCheck, Heart];
 const pillarLinks = [
-  ['/academics', 'Explore P.L.E. Results'],
-  ['/student-life', 'See Student Life & Clubs'],
-  ['/admissions', 'View fees structure & requirements'],
+  ['/academics', 'See P.L.E. results & pioneer stories'],
+  ['/student-life', 'Discover sports, swimming & clubs'],
+  ['/admissions#fees', 'View fees structure & requirements'],
 ];
 const highlightIcons = [Users, Award, BookOpen];
 
@@ -140,12 +140,10 @@ export default function Home() {
 
   const reduce = useReducedMotion();
   const { scrollY } = useScroll();
-  const lift = useTransform(scrollY, [0, 600], [0, reduce ? 0 : -70]);
-  const sink = useTransform(scrollY, [0, 600], [0, reduce ? 0 : 50]);
   const dotsShift = useTransform(scrollY, [0, 2200], [0, reduce ? 0 : -140]);
 
   const hx = useMotionValue(400), hy = useMotionValue(240);
-  const heroSpot = useMotionTemplate`radial-gradient(500px circle at ${hx}px ${hy}px, rgba(251,191,36,0.24), transparent 65%)`;
+  const heroSpot = useMotionTemplate`radial-gradient(520px circle at ${hx}px ${hy}px, rgba(251,191,36,0.16), transparent 65%)`;
   const onHeroMove = (e) => {
     const r = e.currentTarget.getBoundingClientRect();
     hx.set(e.clientX - r.left);
@@ -177,20 +175,55 @@ export default function Home() {
   const activeResults = honorTab === '2024' ? results2024 : results2020;
 
   const headingParts = String(p.pleHeading || 'Proven P.L.E. Results & Pioneer Pride').split('&');
+  const heroBg = p.heroBgPhoto || p.bandPhoto;
 
   return (
     <MotionConfig reducedMotion="user">
       <style>{css}</style>
       <div className="sl bg-brand-cream text-brand-ink overflow-x-clip">
 
-        {/* 1. HERO */}
-        <section onMouseMove={onHeroMove} className="relative pt-36 lg:pt-40 pb-20 lg:pb-28 text-white bg-brand-green overflow-hidden">
-          <motion.div style={{ y: dotsShift }} className="sl-dots pointer-events-none absolute -inset-y-24 inset-x-0 opacity-[0.17]" aria-hidden="true" />
-          <motion.div style={{ background: heroSpot }} className="pointer-events-none absolute inset-0" aria-hidden="true" />
-          <div className="absolute -left-24 bottom-10 w-72 h-72 rounded-full bg-brand-orange/25 blur-3xl" aria-hidden="true" />
+        {/* 1. HERO (Centered on Laptop/Tablet + Uncropped 16:9 Wide Photo on Phones) */}
+        <section onMouseMove={onHeroMove} className="relative bg-brand-darkGreen text-white pt-[var(--nav-h,88px)] md:pt-44 lg:pt-48 pb-14 md:pb-24 lg:pb-28 md:min-h-[84vh] md:flex md:items-center overflow-hidden">
+          {heroBg && (
+            <img
+              src={cdn(heroBg, 1600)}
+              alt=""
+              loading="eager"
+              fetchPriority="high"
+              decoding="async"
+              aria-hidden="true"
+              className="hidden md:block absolute inset-0 w-full h-full object-cover object-center"
+            />
+          )}
+          <div
+            style={{ background: 'radial-gradient(circle at center, rgba(11, 46, 29, 0.78) 0%, rgba(16, 79, 49, 0.68) 60%, rgba(11, 46, 29, 0.78) 100%)' }}
+            className="hidden md:block absolute inset-0"
+            aria-hidden="true"
+          />
+          <motion.div style={{ background: heroSpot }} className="hidden md:block pointer-events-none absolute inset-0" aria-hidden="true" />
 
-          <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-12 gap-14 items-center">
-            <div className="lg:col-span-6">
+          {/* Mobile: uncropped 16:9 wide photo at top so sides are NEVER cut off */}
+          {heroBg && (
+            <div className="relative md:hidden w-full aspect-[16/9] overflow-hidden bg-brand-darkGreen">
+              <img
+                src={cdn(heroBg, 960)}
+                alt={`${site.fullName} campus`}
+                loading="eager"
+                fetchPriority="high"
+                decoding="async"
+                className="w-full h-full object-cover object-center"
+              />
+              <div
+                style={{ background: 'linear-gradient(to top, #104F31 4%, rgba(16, 79, 49, 0.25) 45%, transparent 100%)' }}
+                className="absolute inset-0"
+                aria-hidden="true"
+              />
+            </div>
+          )}
+
+          {/* Centered Hero Content */}
+          <div className="relative w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 md:pt-0">
+            <div className="max-w-3xl mx-auto text-center">
               {p.badge && (
                 <motion.p {...rise(0)} className="inline-flex items-center gap-2 rounded-full bg-brand-gold text-brand-ink px-4 py-2 text-xs sm:text-sm font-bold shadow-md">
                   <span className="relative flex h-2.5 w-2.5">
@@ -200,56 +233,33 @@ export default function Home() {
                   {p.badge}
                 </motion.p>
               )}
-              <motion.p {...rise(1)} className="disp mt-6 text-2xl sm:text-3xl font-semibold text-brand-gold">
+              <motion.p {...rise(1)} className="disp mt-5 text-2xl sm:text-3xl font-semibold text-brand-gold drop-shadow-xs">
                 {site.fullName}
               </motion.p>
-              <motion.h1 {...rise(1)} className="disp mt-3 text-4xl sm:text-5xl xl:text-[3.5rem] font-semibold leading-[1.1]">
+              <motion.h1 {...rise(1)} className="disp mt-3 text-4xl sm:text-5xl xl:text-[4rem] font-semibold leading-[1.08] drop-shadow-sm">
                 Nurturing every child’s
                 <span className="block h-[1.22em] overflow-hidden leading-[1.22]"><Rotator words={words} /></span>
                 to excel.
               </motion.h1>
-              <motion.p {...rise(2)} className="mt-6 text-lg text-emerald-50/90 leading-relaxed max-w-lg">
+              <motion.p {...rise(2)} className="mt-6 text-base sm:text-lg text-emerald-50/95 leading-relaxed max-w-2xl mx-auto">
                 {p.heroText}
               </motion.p>
-              <motion.div {...rise(3)} className="mt-9 flex flex-wrap gap-3.5">
+              <motion.div {...rise(3)} className="mt-8 flex flex-wrap justify-center gap-3.5">
                 <Link to="/admissions" className="inline-flex items-center justify-center gap-2 bg-brand-orange hover:bg-brand-darkOrange text-white px-7 py-4 rounded-full font-bold shadow-xl transition-colors focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-gold">
                   Apply for admission <ArrowRight size={18} />
                 </Link>
-                <Link to="/academics" className="inline-flex items-center justify-center px-7 py-4 rounded-full font-semibold border border-white/40 hover:bg-white/10 transition-colors focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-gold">
-                  2024 P.L.E. Results
+                <Link to="/academics" className="inline-flex items-center justify-center px-7 py-4 rounded-full font-semibold border border-white/50 bg-white/15 hover:bg-white/25 backdrop-blur-xs transition-colors focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-gold">
+                  Explore P.L.E. & Pioneers
                 </Link>
               </motion.div>
               {highlights.length > 0 && (
-                <motion.ul {...rise(4)} className="mt-12 flex flex-wrap gap-x-8 gap-y-3 text-sm font-semibold text-emerald-50/90">
+                <motion.ul {...rise(4)} className="mt-10 pt-6 border-t border-white/20 flex flex-wrap justify-center gap-x-8 gap-y-3 text-xs sm:text-sm font-semibold text-emerald-50/95">
                   {highlights.map((t, idx) => {
                     const Icon = highlightIcons[idx % highlightIcons.length];
-                    return <li key={t} className="flex items-center gap-2"><Icon className="w-5 h-5 text-brand-gold" />{t}</li>;
+                    return <li key={t} className="flex items-center gap-2"><Icon className="w-4 h-4 sm:w-5 sm:h-5 text-brand-gold shrink-0" />{t}</li>;
                   })}
                 </motion.ul>
               )}
-            </div>
-
-            <div className="lg:col-span-6 relative h-[500px] sm:h-[600px]">
-              <div className="absolute right-2 top-2 w-[80%] h-[88%] rounded-t-[999px] rounded-b-3xl border-2 border-brand-gold/75 translate-x-4 translate-y-4" aria-hidden="true" />
-              <motion.div style={{ y: lift }} className="absolute right-2 top-2 w-[80%] h-[88%] rounded-t-[999px] rounded-b-3xl overflow-hidden shadow-2xl">
-                <Photo loading="eager" fetchPriority="high" src={cdn(p.heroMainPhoto, 960)} alt={`${site.fullName} pupils`} className="w-full h-full object-cover" />
-              </motion.div>
-              <motion.div style={{ y: sink }} className="absolute left-0 bottom-6 w-[44%] aspect-square -rotate-6 bg-white p-2.5 pb-8 rounded-xl shadow-2xl">
-                <Photo loading="eager" src={cdn(p.heroSmallPhoto, 560)} alt={`${site.fullName} learners`} className="w-full h-full object-cover rounded-md" />
-              </motion.div>
-              <div className="absolute right-0 bottom-4 w-36 h-36 rounded-full bg-white flex items-center justify-center shadow-xl">
-                <svg viewBox="0 0 200 200" className="absolute inset-0 animate-[spin_18s_linear_infinite] motion-reduce:animate-none" aria-hidden="true">
-                  <defs><path id="sl-circle" d="M100,100 m-80,0 a80,80 0 1,1 160,0 a80,80 0 1,1 -160,0" /></defs>
-                  <text fontSize="15.5" fontWeight="700" letterSpacing="3" className="fill-brand-green">
-                    <textPath href="#sl-circle">{`${String(site.motto || 'STRIVE TO EXCEL').toUpperCase()} ✦ SINCE 2013 ✦ `}</textPath>
-                  </text>
-                </svg>
-                <Award className="w-8 h-8 text-brand-orange" />
-              </div>
-              <motion.div animate={{ y: [0, -12, 0] }} transition={{ repeat: Infinity, duration: 5, ease: 'easeInOut' }} className="absolute left-4 top-20 bg-white text-brand-ink rounded-2xl shadow-xl px-5 py-4 flex items-center gap-3">
-                <span className="w-11 h-11 rounded-full bg-brand-orange text-white flex items-center justify-center"><Users className="w-5 h-5" /></span>
-                <span className="text-sm leading-tight"><b className="block text-base text-brand-green">{p.heroBadgeTitle}</b>{p.heroBadgeSub}</span>
-              </motion.div>
             </div>
           </div>
         </section>
@@ -265,7 +275,7 @@ export default function Home() {
           </div>
         </div>
 
-        {/* 3. SPACIOUS WELCOME */}
+        {/* 3. SPACIOUS WELCOME (Warm invitation to About Us) */}
         <section className="py-24 lg:py-32">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-12 gap-12 lg:gap-20 items-start">
             <motion.h2 {...inView()} className="disp lg:col-span-7 text-4xl md:text-6xl font-semibold leading-[1.08] text-brand-green">
@@ -274,9 +284,12 @@ export default function Home() {
             <div className="lg:col-span-5 lg:pt-2 space-y-5 text-lg text-brand-ink leading-relaxed">
               <AliveText text={p.welcomeP1} minOpacity={0.22} />
               <AliveText text={p.welcomeP2} className="text-brand-muted" minOpacity={0.28} />
-              <div className="pt-1">
+              <div className="pt-2 border-t border-brand-green/10">
+                <p className="text-sm text-brand-muted mb-2">
+                  Want to learn about our story, mission, core values, and dedicated teachers?
+                </p>
                 <Link to="/about" className="inline-flex items-center gap-2 font-bold text-brand-orange hover:gap-3 transition-all">
-                  Read our history <ArrowRight size={18} />
+                  Read our story & meet our team <ArrowRight size={18} />
                 </Link>
               </div>
             </div>
@@ -380,26 +393,31 @@ export default function Home() {
 
               <p className="mt-4 pt-3 border-t border-brand-green/10 text-xs text-brand-muted flex flex-wrap items-center justify-between gap-2">
                 <span>{p.pleFooterNote}</span>
-                <Link to="/academics" className="font-bold text-brand-orange hover:underline shrink-0">Full results & pioneers →</Link>
+                <Link to="/academics" className="font-bold text-brand-orange hover:underline shrink-0">See every year & pioneer →</Link>
               </p>
             </motion.div>
           </div>
         </section>
 
-        {/* 5. FULL-BLEED PHOTO BAND */}
-        <section className="relative h-[66vh] min-h-[400px] flex items-center justify-center overflow-hidden bg-brand-darkGreen">
+        {/* 5. FULL-BLEED PHOTO BAND (Restored rich green tinted overlay) */}
+        <section className="relative h-[66vh] min-h-[420px] flex items-center justify-center overflow-hidden bg-brand-darkGreen">
           <img src={cdn(p.bandPhoto, 1280)} alt="" loading="lazy" decoding="async" aria-hidden="true" className="absolute inset-0 w-full h-full object-cover" />
-          <div className="absolute inset-0 bg-brand-darkGreen/70" />
+          <div style={{ backgroundColor: 'rgba(16, 79, 49, 0.72)' }} className="absolute inset-0" aria-hidden="true" />
           <div className="relative max-w-4xl mx-auto px-6 text-center">
             <AliveText
               text={p.bandQuote}
               className="disp text-white text-3xl sm:text-4xl md:text-6xl font-semibold leading-tight"
               minOpacity={0.25}
             />
+            <div className="mt-8">
+              <Link to="/gallery" className="inline-flex items-center gap-2 rounded-full border border-white/45 bg-white/15 hover:bg-brand-gold hover:text-brand-ink hover:border-brand-gold text-white px-6 py-3 text-sm font-bold backdrop-blur-xs transition-colors">
+                <Camera size={16} /> Take a quiet look through our Photo Gallery <ArrowRight size={15} />
+              </Link>
+            </div>
           </div>
         </section>
 
-        {/* 6. THREE PILLARS */}
+        {/* 6. THREE PILLARS + NEWS INVITATION */}
         <div className="bg-brand-cream leading-none"><Wave /></div>
         {pillars.length > 0 && (
           <section className="relative pt-8 pb-20 lg:pb-28 bg-brand-green text-white overflow-hidden">
@@ -408,7 +426,7 @@ export default function Home() {
               <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
                 <h2 className="disp text-4xl md:text-5xl font-semibold max-w-xl leading-tight">{p.pillarsHeading}</h2>
                 <Link to="/news" className="inline-flex items-center gap-2 self-start rounded-full border border-white/35 bg-white/10 hover:bg-white hover:text-brand-green px-5 py-2.5 text-sm font-bold transition-colors">
-                  <Newspaper size={16} /> News & Term Calendar
+                  <Newspaper size={16} /> Follow News & Term Calendar <ArrowRight size={14} />
                 </Link>
               </div>
               <div className="mt-12 grid md:grid-cols-3 gap-6">
@@ -461,7 +479,7 @@ export default function Home() {
                     <p className="text-xs text-brand-muted">Director, {site.fullName}</p>
                   </div>
                   <Link to="/about" className="inline-flex items-center gap-1.5 text-sm font-bold text-brand-orange hover:gap-2.5 transition-all">
-                    Read full message <ArrowRight size={15} />
+                    Read messages from our leaders <ArrowRight size={15} />
                   </Link>
                 </figcaption>
               </div>
@@ -469,18 +487,24 @@ export default function Home() {
           </div>
         </section>
 
-        {/* 8. SPACES, GALLERY, STUDENT LIFE & CONTACT */}
+        {/* 8. SPACES, GALLERY, NEWS & CONTACT INVITATIONS */}
         <section className="py-20 lg:py-28 bg-brand-mint">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
-              <h2 className="disp text-4xl md:text-5xl font-semibold max-w-xl leading-tight text-brand-green">{p.spacesHeading}</h2>
-              <Link to="/gallery" className="inline-flex items-center gap-2 self-start rounded-full bg-white border border-brand-green/20 px-6 py-3 text-sm font-bold text-brand-green shadow-sm hover:bg-brand-orange hover:text-white hover:border-brand-orange transition-colors">
+              <div>
+                <h2 className="disp text-4xl md:text-5xl font-semibold max-w-xl leading-tight text-brand-green">{p.spacesHeading}</h2>
+                <p className="mt-3 text-base text-brand-muted max-w-xl">
+                  Whenever you feel ready, take a calm stroll through every side of life at {site.fullName}.
+                </p>
+              </div>
+              <Link to="/gallery" className="inline-flex items-center gap-2 self-start rounded-full bg-white border border-brand-green/20 px-6 py-3 text-sm font-bold text-brand-green shadow-sm hover:bg-brand-orange hover:text-white hover:border-brand-orange transition-colors shrink-0">
                 <Camera size={16} /> Explore Photo Gallery <ArrowRight size={15} />
               </Link>
             </div>
+
             <div className="mt-14 grid md:grid-cols-3 gap-6">
               {spaces.map((sp, i) => {
-                const spaceLinks = [['/admissions', 'View boarding & fees'], ['/student-life', 'Explore Student Life']];
+                const spaceLinks = [['/admissions#fees', 'View boarding care & fees'], ['/student-life', 'Explore Student Life & clubs']];
                 const [to, label] = spaceLinks[i % spaceLinks.length];
                 return (
                   <motion.article key={`${sp.title}-${i}`} {...inView(i)} className={`group relative h-[440px] rounded-3xl overflow-hidden shadow-lg ${i % 2 === 1 ? 'md:mt-12' : ''}`}>
@@ -502,8 +526,10 @@ export default function Home() {
                 <div className="sl-dots pointer-events-none absolute inset-0 opacity-[0.14]" aria-hidden="true" />
                 <MapPin className="relative w-10 h-10 text-brand-gold" />
                 <div className="relative">
-                  <h3 className="disp text-3xl font-semibold">Find us</h3>
-                  <p className="mt-2 text-emerald-50/90 leading-relaxed">{site.address}.</p>
+                  <h3 className="disp text-3xl font-semibold">Visit or say hello</h3>
+                  <p className="mt-2 text-emerald-50/90 leading-relaxed">
+                    You are always welcome at {site.fullName}. Reach out gently anytime with your questions.
+                  </p>
                   <div className="mt-6 flex flex-wrap gap-3">
                     <Link to="/contact" className="inline-flex items-center gap-2 bg-brand-orange hover:bg-brand-darkOrange text-white px-5 py-3 rounded-full text-sm font-bold transition-colors">
                       Contact & Map <ArrowRight size={16} />
@@ -515,24 +541,73 @@ export default function Home() {
                 </div>
               </motion.article>
             </div>
+
+            {/* CALM INVITATION CARDS WITH PERMANENT VISIBLE ORANGE BOUNDARIES */}
+            <div className="mt-10 grid md:grid-cols-2 gap-6">
+              <motion.div {...inView(0)}>
+                <Link to="/gallery" className="group flex flex-col justify-between h-full rounded-3xl bg-white border-2 border-brand-orange/60 hover:border-brand-orange p-7 sm:p-8 shadow-md hover:shadow-xl transition-all">
+                  <div>
+                    <span className="inline-flex items-center gap-2 rounded-full bg-brand-mint px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-brand-green">
+                      <Camera size={14} className="text-brand-orange" /> Photo Gallery
+                    </span>
+                    <h3 className="disp mt-4 text-2xl font-semibold text-brand-green group-hover:text-brand-orange transition-colors">
+                      See real moments across our campus
+                    </h3>
+                    <p className="mt-2 text-sm sm:text-base text-brand-muted leading-relaxed">
+                      Browse bright classrooms, study tours, Thursday sports, and joyful celebrations—no rush, just honest snapshots of our pupils thriving.
+                    </p>
+                  </div>
+                  <span className="mt-6 inline-flex items-center gap-2 text-sm font-bold text-brand-orange group-hover:gap-3 transition-all">
+                    Open Photo Gallery <ArrowRight size={15} />
+                  </span>
+                </Link>
+              </motion.div>
+
+              <motion.div {...inView(1)}>
+                <Link to="/news" className="group flex flex-col justify-between h-full rounded-3xl bg-white border-2 border-brand-orange/60 hover:border-brand-orange p-7 sm:p-8 shadow-md hover:shadow-xl transition-all">
+                  <div>
+                    <span className="inline-flex items-center gap-2 rounded-full bg-brand-peach px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-brand-orange">
+                      <Newspaper size={14} /> News & Term Calendar
+                    </span>
+                    <h3 className="disp mt-4 text-2xl font-semibold text-brand-green group-hover:text-brand-orange transition-colors">
+                      Stay close to school stories & key term dates
+                    </h3>
+                    <p className="mt-2 text-sm sm:text-base text-brand-muted leading-relaxed">
+                      Check upcoming visitation days, pinned notices from the school office, and the full term timeline so your family never misses a beat.
+                    </p>
+                  </div>
+                  <span className="mt-6 inline-flex items-center gap-2 text-sm font-bold text-brand-orange group-hover:gap-3 transition-all">
+                    Visit News & Events <ArrowRight size={15} />
+                  </span>
+                </Link>
+              </motion.div>
+            </div>
           </div>
         </section>
 
-        {/* 9. TINTED PHOTO CLOSING CTA */}
+        {/* 9. TINTED PHOTO CLOSING CTA (Green tinted overlay ONLY — no dots!) */}
         <section className="relative text-white px-4 py-24 lg:py-32 overflow-hidden bg-brand-darkGreen">
           <img src={cdn(p.ctaPhoto || p.bandPhoto, 1280)} alt="" loading="lazy" decoding="async" aria-hidden="true" className="absolute inset-0 w-full h-full object-cover" />
-          <div className="absolute inset-0 bg-gradient-to-r from-brand-green/90 via-brand-green/80 to-brand-darkGreen/85" aria-hidden="true" />
-          <div className="sl-dots pointer-events-none absolute inset-0 opacity-[0.12]" aria-hidden="true" />
+          <div
+            style={{ background: 'linear-gradient(to right, rgba(16, 79, 49, 0.86), rgba(25, 115, 72, 0.76), rgba(16, 79, 49, 0.84))' }}
+            className="absolute inset-0"
+            aria-hidden="true"
+          />
           <motion.div {...inView()} className="relative max-w-4xl mx-auto text-center">
             <h2 className="disp text-4xl md:text-6xl font-semibold leading-tight max-w-3xl mx-auto">{p.ctaTitle}</h2>
             <p className="mt-5 text-lg text-emerald-50/95">{p.ctaText}</p>
-            <div className="mt-10 flex flex-col sm:flex-row justify-center gap-4">
+            <div className="mt-10 flex flex-wrap justify-center gap-3.5">
               <Link to="/admissions" className="bg-brand-orange hover:bg-brand-darkOrange text-white px-8 py-4 rounded-full font-bold shadow-xl transition-colors focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-gold">
                 Start application
               </Link>
-              <a href={`tel:${site.phoneTel}`} className="inline-flex items-center justify-center gap-2 px-8 py-4 rounded-full font-semibold border border-white/45 bg-white/10 hover:bg-white/20 backdrop-blur-xs transition-colors focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-gold">
+              <a href={`tel:${site.phoneTel}`} className="inline-flex items-center justify-center gap-2 px-7 py-4 rounded-full font-semibold border border-white/45 bg-white/10 hover:bg-white/20 backdrop-blur-xs transition-colors focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-gold">
                 <Phone size={18} /> {site.phone}
               </a>
+              {site.secondaryPhone && (
+                <a href={`tel:${site.secondaryPhoneTel}`} className="inline-flex items-center justify-center gap-2 px-7 py-4 rounded-full font-semibold border border-white/45 bg-white/10 hover:bg-white/20 backdrop-blur-xs transition-colors focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-gold">
+                  <Phone size={18} /> {site.secondaryPhone}
+                </a>
+              )}
             </div>
           </motion.div>
         </section>

@@ -1,13 +1,13 @@
 // src/admin/CollectionManager.jsx
-// Studio manager for all lists + 1-click starter example importer + P.L.E. -> Pioneers auto-sync.
-import { useEffect, useMemo, useState } from 'react';
+// Studio manager for all lists + starter importer + P.L.E.->Pioneers auto-sync + Gallery multi-photo & paste uploader.
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { collection, onSnapshot, addDoc, setDoc, doc, deleteDoc, serverTimestamp } from 'firebase/firestore';
-import { Plus, Pencil, Trash2, X, Check, ExternalLink, Star, EyeOff, AlertCircle, Search, Sparkles, RefreshCw } from 'lucide-react';
+import { Plus, Pencil, Trash2, X, Check, ExternalLink, Star, EyeOff, AlertCircle, Search, Sparkles, RefreshCw, Images, Clipboard } from 'lucide-react';
 import { db } from '../firebase';
 import { collections } from './schemas';
 import { sampleContent } from '../lib/sampleContent';
-import { cdn } from '../lib/cloudinary';
+import { cdn, uploadPhoto } from '../lib/cloudinary';
 import PhotoUploader from './PhotoUploader';
 
 const label = 'mb-1.5 flex items-baseline justify-between text-[11px] font-semibold uppercase tracking-[0.18em] text-[#4A5D52]';
@@ -16,6 +16,9 @@ const input = 'w-full rounded-xl border border-black/15 bg-[#FAF8F6] px-4 py-3 t
 const asDate = (v) => { const d = v?.toDate ? v.toDate() : v ? new Date(v) : null; return d && !isNaN(d) ? d : null; };
 const fmtMeta = (schema, v) => {
   if (!v) return '';
+  if (v?.toDate) {
+    return new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Africa/Kampala' }).format(v.toDate());
+  }
   const f = schema.fields.find((x) => x.key === schema.dateKey);
   if (f && (f.type === 'date' || f.type === 'datetime')) {
     const d = asDate(v);
@@ -50,6 +53,25 @@ function parsePleCandidates(text) {
       return { name, agg, div };
     })
     .filter((r) => r.name);
+}
+
+function extractClipboardImages(clipboardData) {
+  if (!clipboardData) return [];
+  const files = [];
+  if (clipboardData.files?.length) {
+    Array.from(clipboardData.files).forEach((f) => {
+      if (f && f.type.startsWith('image/')) files.push(f);
+    });
+  }
+  if (!files.length && clipboardData.items?.length) {
+    Array.from(clipboardData.items).forEach((item) => {
+      if (item.kind === 'file' && item.type.startsWith('image/')) {
+        const f = item.getAsFile();
+        if (f) files.push(f);
+      }
+    });
+  }
+  return files;
 }
 
 const normName = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -155,13 +177,18 @@ export default function CollectionManager() {
   const [filter, setFilter] = useState('all');
   const [cohortFilter, setCohortFilter] = useState('all');
 
+  // Gallery bulk multi-photo & paste upload state
+  const bulkInputRef = useRef(null);
+  const bulkHandlerRef = useRef(null);
+  const [bulkCategory, setBulkCategory] = useState('');
+  const [bulkStatus, setBulkStatus] = useState(null);
+
   useEffect(() => {
     if (!schema) return undefined;
-    setItems(null); setEditing(null); setLoadError(''); setSearch(''); setFilter('all'); setCohortFilter('all');
+    setItems(null); setEditing(null); setLoadError(''); setSearch(''); setFilter('all'); setCohortFilter('all'); setBulkCategory(''); setBulkStatus(null);
     return onSnapshot(collection(db, name), (s) => setItems(s.docs.map((d) => ({ id: d.id, ...d.data() }))), () => setLoadError('Could not load this list. Please check your internet and sign in again.'));
   }, [name]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // When managing Pioneers & Alumni, listen to P.L.E. Results so pupils can be auto-imported with 1 click
   useEffect(() => {
     if (name !== 'pioneers') { setPleDocs([]); return undefined; }
     return onSnapshot(collection(db, 'pleResults'), (s) => {
@@ -175,9 +202,16 @@ export default function CollectionManager() {
     if (!items || !schema) return [];
     const k = schema.dateKey;
     return [...items].sort((a, b) => {
-      const cmp = (schema.newestFirst ? -1 : 1) * String(a[k] || '').localeCompare(String(b[k] || ''));
+      let cmp = 0;
+      if (a[k]?.toDate || b[k]?.toDate) {
+        const ta = asDate(a[k])?.getTime() || 0;
+        const tb = asDate(b[k])?.getTime() || 0;
+        cmp = (schema.newestFirst ? -1 : 1) * (ta - tb);
+      } else {
+        cmp = (schema.newestFirst ? -1 : 1) * String(a[k] || '').localeCompare(String(b[k] || ''));
+      }
       if (cmp !== 0) return cmp;
-      return String(a[schema.titleKey] || '').localeCompare(String(b[schema.titleKey] || ''));
+      return String(a[schema.titleKey] || a.title || '').localeCompare(String(b[schema.titleKey] || b.title || ''));
     });
   }, [items, schema]);
 
@@ -260,6 +294,82 @@ export default function CollectionManager() {
     setSyncing(false);
   };
 
+  const handleBulkUpload = async (fileList) => {
+    const files = Array.from(fileList || []).filter((f) => f && f.type.startsWith('image/'));
+    if (!files.length || bulkStatus) return;
+    let uploaded = 0;
+    const cat = bulkCategory.trim();
+    for (let i = 0; i < files.length; i++) {
+      setBulkStatus({ current: i + 1, total: files.length, pct: 0 });
+      try {
+        const res = await uploadPhoto(files[i], (pct) => setBulkStatus({ current: i + 1, total: files.length, pct }));
+        await addDoc(collection(db, 'gallery'), {
+          image: res.url,
+          caption: '',
+          category: cat,
+          featured: false,
+          published: true,
+          updatedAt: serverTimestamp(),
+        });
+        uploaded += 1;
+      } catch {
+        // continue remaining files
+      }
+    }
+    setBulkStatus(null);
+    if (bulkInputRef.current) bulkInputRef.current.value = '';
+    setToast(
+      uploaded > 0
+        ? `Uploaded ${uploaded} of ${files.length} photo${files.length === 1 ? '' : 's'} straight to your Gallery!`
+        : 'Could not upload those photos. Please check your internet and try again.'
+    );
+  };
+
+  bulkHandlerRef.current = handleBulkUpload;
+
+  // Global Cmd+V / Ctrl+V paste on the Photo Gallery admin page (when not typing in a text box or modal)
+  useEffect(() => {
+    if (name !== 'gallery' || editing || removing) return undefined;
+    const onPaste = (e) => {
+      const tag = document.activeElement?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      const files = extractClipboardImages(e.clipboardData);
+      if (files.length) {
+        e.preventDefault();
+        bulkHandlerRef.current?.(files);
+      }
+    };
+    window.addEventListener('paste', onPaste);
+    return () => window.removeEventListener('paste', onPaste);
+  }, [name, editing, removing]);
+
+  const handleBulkPasteClick = async () => {
+    if (bulkStatus) return;
+    if (!navigator.clipboard?.read) {
+      setToast('Click anywhere on this page and press ⌘V (or Ctrl+V) to paste your copied photo!');
+      return;
+    }
+    try {
+      const clipItems = await navigator.clipboard.read();
+      const files = [];
+      for (const item of clipItems) {
+        const imgType = item.types.find((t) => t.startsWith('image/'));
+        if (imgType) {
+          const blob = await item.getType(imgType);
+          const ext = imgType.split('/')[1] || 'png';
+          files.push(new File([blob], `pasted-photo.${ext}`, { type: imgType }));
+        }
+      }
+      if (files.length) {
+        await handleBulkUpload(files);
+      } else {
+        setToast('No copied photo found in clipboard. Copy an image first, then press ⌘V.');
+      }
+    } catch {
+      setToast('Click anywhere outside the text box and press ⌘V (or Ctrl+V) to paste your copied photo!');
+    }
+  };
+
   const importSamples = async () => {
     if (!items || !samples.length || seeding) return;
     setSeeding(true);
@@ -281,7 +391,7 @@ export default function CollectionManager() {
       if (filter === 'hidden' && it.published !== false) return false;
       if (name === 'pioneers' && cohortFilter !== 'all' && it.cohort !== cohortFilter) return false;
       if (!q) return true;
-      return `${it[schema.titleKey] || ''} ${it.category || ''} ${it.location || ''} ${it.summary || ''} ${it.cohort || ''} ${it.secondarySchool || ''} ${it.olevelPerformance || ''}`.toLowerCase().includes(q);
+      return `${it[schema.titleKey] || ''} ${it.title || ''} ${it.caption || ''} ${it.category || ''} ${it.location || ''} ${it.summary || ''} ${it.cohort || ''} ${it.secondarySchool || ''} ${it.olevelPerformance || ''}`.toLowerCase().includes(q);
     });
   }, [sorted, filter, cohortFilter, search, schema, name]);
 
@@ -298,6 +408,9 @@ export default function CollectionManager() {
     try { await deleteDoc(doc(db, name, removing.id)); setToast('Deleted.'); } catch { setToast('Could not delete. Please try again.'); }
     setRemoving(null);
   };
+
+  const titleOf = (it) =>
+    it[schema.titleKey] || it.title || it.category || (name === 'gallery' ? 'School photo' : 'Untitled');
 
   return (
     <div className="space-y-6">
@@ -316,6 +429,65 @@ export default function CollectionManager() {
           <button onClick={() => setEditing({})} className="inline-flex items-center gap-2 rounded-full bg-brand-orange px-5 py-2.5 text-sm font-bold text-white shadow-lg transition-colors hover:bg-brand-darkOrange"><Plus size={17} /> Add {schema.singular}</button>
         </div>
       </div>
+
+      {/* MULTI-PHOTO & PASTE QUICK UPLOAD FOR GALLERY */}
+      {name === 'gallery' && (
+        <section className="rounded-2xl border border-brand-green/25 bg-[#EAF4ED] p-5 shadow-xs">
+          <input
+            ref={bulkInputRef}
+            type="file"
+            multiple
+            accept="image/jpeg,image/png,image/webp"
+            className="sr-only"
+            tabIndex={-1}
+            onChange={(e) => handleBulkUpload(e.target.files)}
+          />
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            <div className="min-w-0">
+              <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-brand-green">
+                <Images size={14} /> Fast Multi-Photo & Paste Upload
+              </p>
+              <h2 className="disp mt-1 text-lg font-semibold text-[#142119]">
+                Choose multiple photos or press ⌘V to paste
+              </h2>
+              <p className="mt-1 max-w-xl text-xs sm:text-sm text-[#4A5D52]">
+                Copy any photo/screenshot (⌘C) and press <b>⌘V</b> anywhere here, click <b>Paste photo</b>, or choose multiple files at once—no title or date needed.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              <input
+                list="gallery-bulk-cats"
+                value={bulkCategory}
+                onChange={(e) => setBulkCategory(e.target.value)}
+                maxLength={30}
+                placeholder="Category (optional)"
+                disabled={Boolean(bulkStatus)}
+                className="w-44 sm:w-48 rounded-full border border-black/15 bg-white px-4 py-2 text-sm text-[#142119] outline-none focus:border-brand-green"
+              />
+              <datalist id="gallery-bulk-cats">
+                {['Campus & Facilities', 'Study Tours', 'Sports & Swimming', 'Events & Trophies', 'Hospital Outreach'].map((c) => <option key={c} value={c} />)}
+              </datalist>
+              <button
+                type="button"
+                disabled={Boolean(bulkStatus)}
+                onClick={handleBulkPasteClick}
+                className="inline-flex items-center gap-1.5 rounded-full border border-brand-green/35 bg-white px-4 py-2.5 text-sm font-bold text-brand-green shadow-xs hover:bg-brand-green hover:text-white disabled:opacity-60"
+              >
+                <Clipboard size={15} /> Paste photo
+              </button>
+              <button
+                type="button"
+                disabled={Boolean(bulkStatus)}
+                onClick={() => bulkInputRef.current?.click()}
+                className="inline-flex items-center gap-2 rounded-full bg-brand-green px-5 py-2.5 text-sm font-bold text-white shadow-md hover:bg-brand-darkGreen disabled:opacity-60"
+              >
+                <Images size={15} />
+                {bulkStatus ? `Uploading ${bulkStatus.current}/${bulkStatus.total} (${bulkStatus.pct}%)` : 'Choose photos'}
+              </button>
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* AUTO-SYNC PANEL FOR PIONEERS & ALUMNI */}
       {name === 'pioneers' && items !== null && (
@@ -409,7 +581,9 @@ export default function CollectionManager() {
           <p className="mx-auto mt-2 max-w-lg text-sm text-[#4A5D52]">
             {name === 'pioneers' && totalMissingFromPle > 0
               ? `We found ${totalMissingFromPle} pupils in your P.L.E. Results! Click “Sync All” above to import them automatically, or load the starter examples.`
-              : 'The public website is currently showing preview examples. Load those starter examples right into Admin so they stay visible alongside your real posts until you edit or delete them!'}
+              : name === 'gallery'
+                ? 'Press ⌘V to paste a copied photo, click “Choose photos” above to upload multiple files at once, or click “Add photo”.'
+                : 'The public website is currently showing preview examples. Load those starter examples right into Admin so they stay visible alongside your real posts until you edit or delete them!'}
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             {name === 'pioneers' && totalMissingFromPle > 0 && (
@@ -445,7 +619,7 @@ export default function CollectionManager() {
               <li key={it.id} className="group flex items-center gap-4 rounded-2xl border border-black/[0.06] bg-white p-4 shadow-[0_2px_10px_rgba(20,33,25,0.03)] transition-all hover:border-brand-green/35 hover:shadow-md">
                 {thumb && <img src={cdn(thumb, 240)} alt="" className="hidden h-14 w-20 shrink-0 rounded-xl object-cover sm:block" />}
                 <div className="min-w-0 flex-1">
-                  <p className="disp truncate text-[17px] font-semibold text-[#142119]">{it[schema.titleKey] || 'Untitled'}</p>
+                  <p className="disp truncate text-[17px] font-semibold text-[#142119]">{titleOf(it)}</p>
                   <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[#4A5D52]">
                     {metaText && <span className="font-medium">{metaText}</span>}
                     {it.category && <span className="rounded-full bg-[#FFF2E6] px-2.5 py-0.5 font-semibold text-brand-orange">{it.category}</span>}
@@ -476,7 +650,7 @@ export default function CollectionManager() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs" onClick={() => setRemoving(null)}>
           <div role="alertdialog" aria-modal="true" onClick={(e) => e.stopPropagation()} className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl">
             <h2 className="disp text-xl font-semibold">Delete this {schema.singular}?</h2>
-            <p className="mt-2 text-sm text-[#4A5D52]">“{String(removing[schema.titleKey] || 'Untitled').slice(0, 80)}” will be removed permanently. To hide it instead, edit it and switch off “Show on the website”.</p>
+            <p className="mt-2 text-sm text-[#4A5D52]">“{String(titleOf(removing)).slice(0, 80)}” will be removed permanently. To hide it instead, edit it and switch off “Show on the website”.</p>
             <div className="mt-5 flex justify-end gap-3">
               <button onClick={() => setRemoving(null)} className="rounded-full px-5 py-2.5 text-sm font-semibold hover:bg-black/5">Keep it</button>
               <button onClick={remove} className="rounded-full bg-brand-orange px-5 py-2.5 text-sm font-bold text-white hover:bg-brand-darkOrange">Delete</button>

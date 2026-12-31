@@ -1,5 +1,6 @@
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Routes, Route, Link, useLocation } from 'react-router-dom';
+import { ArrowUp } from 'lucide-react';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 
@@ -14,10 +15,56 @@ const News = lazy(() => import('./pages/News'));
 const Contact = lazy(() => import('./pages/Contact'));
 const AdminApp = lazy(() => import('./admin/AdminApp'));
 
-function ScrollToTop() {
-  const { pathname } = useLocation();
-  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
+function ScrollManager() {
+  const { pathname, hash } = useLocation();
+  useEffect(() => {
+    if (!hash) {
+      window.scrollTo(0, 0);
+      return undefined;
+    }
+    const id = hash.slice(1);
+    let tries = 0;
+    const tick = () => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else if (tries < 25) {
+        tries += 1;
+        setTimeout(tick, 60);
+      }
+    };
+    const timer = setTimeout(tick, 80);
+    return () => clearTimeout(timer);
+  }, [pathname, hash]);
   return null;
+}
+
+function BackToTopButton() {
+  const { pathname } = useLocation();
+  const [show, setShow] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setShow(window.scrollY > 360);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  if (!show) return null;
+
+  return (
+    <button
+      type="button"
+      onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+      aria-label="Scroll back to top"
+      title="Back to top"
+      className={`fixed right-6 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-brand-green hover:bg-brand-orange text-white border-2 border-white/90 shadow-xl transition-all duration-300 hover:-translate-y-1 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-gold ${
+        pathname === '/' ? 'bottom-24' : 'bottom-6'
+      }`}
+    >
+      <ArrowUp size={20} strokeWidth={2.5} />
+    </button>
+  );
 }
 
 function NotFound() {
@@ -58,7 +105,7 @@ export default function App() {
 
   return (
     <div className="flex flex-col min-h-screen">
-      <ScrollToTop />
+      <ScrollManager />
       <Navbar />
       <main className="flex-1">
         <Suspense fallback={pageLoader}>
@@ -76,6 +123,7 @@ export default function App() {
         </Suspense>
       </main>
       <Footer />
+      <BackToTopButton />
     </div>
   );
 }

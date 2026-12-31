@@ -241,11 +241,10 @@ export default function Academics() {
   const reduce = useReducedMotion();
   const { scrollY, scrollYProgress } = useScroll();
   const bar = useSpring(scrollYProgress, { stiffness: 120, damping: 30 });
-  const lift = useTransform(scrollY, [0, 500], [0, reduce ? 0 : -55]);
   const dotsShift = useTransform(scrollY, [0, 2000], [0, reduce ? 0 : -140]);
 
   const hx = useMotionValue(360), hy = useMotionValue(220);
-  const heroSpot = useMotionTemplate`radial-gradient(460px circle at ${hx}px ${hy}px, rgba(251,191,36,0.22), transparent 65%)`;
+  const heroSpot = useMotionTemplate`radial-gradient(460px circle at ${hx}px ${hy}px, rgba(251,191,36,0.18), transparent 65%)`;
   const onHeroMove = (e) => { const r = e.currentTarget.getBoundingClientRect(); hx.set(e.clientX - r.left); hy.set(e.clientY - r.top); };
 
   const px = useMotionValue(420), py = useMotionValue(240);
@@ -358,7 +357,7 @@ export default function Academics() {
   }, [pioneersList, pioneerFilter, pioneerSearch]);
 
   const previewRows = activeCohort ? activeCohort.rows.slice(0, 6) : [];
-  const heroPhoto = cdn(plePage.heroPhoto || img('photo-1577896851231-70ef18881754', 900), 900);
+  const heroPhoto = plePage.heroPhoto || pageDefaults.ple.heroPhoto;
   const ctaPhoto = cdn(plePage.ctaPhoto || img('photo-1427504494785-3a9ca7044f45', 1200), 1200);
 
   return (
@@ -368,75 +367,79 @@ export default function Academics() {
 
       <div className="sl bg-brand-peach text-brand-ink overflow-x-clip">
 
-        {/* 1. STORYBOOK HERO (editable plePage.heroPhoto & plePage.heroText) */}
-        <section onMouseMove={onHeroMove} className="relative bg-brand-green text-white pt-32 lg:pt-36 pb-20 lg:pb-28 overflow-hidden">
-          <motion.div style={{ y: dotsShift }} className="sl-dots pointer-events-none absolute -inset-y-24 inset-x-0 opacity-[0.18]" aria-hidden="true" />
-          <motion.div style={{ background: heroSpot }} className="pointer-events-none absolute inset-0" aria-hidden="true" />
-          <div className="absolute -left-24 bottom-0 w-80 h-80 rounded-full bg-brand-orange/20 blur-3xl" aria-hidden="true" />
+        {/* 1. STORYBOOK HERO (Centered on Laptop/Tablet + Uncropped 16:9 Wide Photo on Phones) */}
+        <section onMouseMove={onHeroMove} className="relative bg-brand-darkGreen text-white pt-[var(--nav-h,88px)] md:pt-44 lg:pt-48 pb-14 md:pb-24 lg:pb-28 md:min-h-[80vh] md:flex md:items-center overflow-hidden">
+          {heroPhoto && (
+            <img
+              src={cdn(heroPhoto, 1600)}
+              alt=""
+              loading="eager"
+              fetchPriority="high"
+              decoding="async"
+              aria-hidden="true"
+              className="hidden md:block absolute inset-0 w-full h-full object-cover object-center"
+            />
+          )}
+          <div
+            style={{ background: 'radial-gradient(circle at center, rgba(11, 46, 29, 0.80) 0%, rgba(16, 79, 49, 0.68) 60%, rgba(11, 46, 29, 0.80) 100%)' }}
+            className="hidden md:block absolute inset-0"
+            aria-hidden="true"
+          />
+          <motion.div style={{ background: heroSpot }} className="hidden md:block pointer-events-none absolute inset-0" aria-hidden="true" />
 
-          <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-12 gap-12 items-center">
-            <div className="lg:col-span-7">
-              <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-sm text-emerald-100">
+          {/* Mobile: uncropped 16:9 wide photo at top */}
+          {heroPhoto && (
+            <div className="relative md:hidden w-full aspect-[16/9] overflow-hidden bg-brand-darkGreen">
+              <img
+                src={cdn(heroPhoto, 960)}
+                alt={`${site.fullName} P.L.E. candidates`}
+                loading="eager"
+                fetchPriority="high"
+                decoding="async"
+                className="w-full h-full object-cover object-center"
+              />
+              <div
+                style={{ background: 'linear-gradient(to top, #104F31 4%, rgba(16, 79, 49, 0.25) 45%, transparent 100%)' }}
+                className="absolute inset-0"
+                aria-hidden="true"
+              />
+            </div>
+          )}
+
+          <div className="relative w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 md:pt-0">
+            <div className="max-w-3xl mx-auto text-center">
+              <nav aria-label="Breadcrumb" className="flex items-center justify-center gap-1.5 text-sm text-emerald-100">
                 <Link to="/" className="hover:text-brand-gold transition-colors">Home</Link>
                 <ChevronRight size={14} />
                 <span className="text-brand-gold font-semibold">PLE & Pioneers</span>
               </nav>
 
-              <motion.p initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} className="mt-6 inline-flex items-center gap-2 rounded-full bg-brand-gold text-brand-ink px-4 py-1.5 text-xs font-bold uppercase tracking-wider shadow-md">
+              <motion.p initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} className="mt-5 inline-flex items-center gap-2 rounded-full bg-brand-gold text-brand-ink px-4 py-1.5 text-xs font-bold uppercase tracking-wider shadow-md">
                 <Trophy size={14} /> UNEB Sitting Centre No. {site.unebCentre}
               </motion.p>
 
-              <h1 className="disp mt-5 text-4xl sm:text-5xl lg:text-[3.6rem] font-semibold leading-[1.06]">
+              <h1 className="disp mt-5 text-4xl sm:text-5xl lg:text-[3.8rem] font-semibold leading-[1.06]">
                 <Reveal>Our Story of</Reveal>
                 <Reveal delay={0.1}><span className="text-brand-gold italic">Academic Excellence</span></Reveal>
               </h1>
 
-              <motion.p initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.4, ease }} className="mt-5 text-lg text-emerald-50/95 leading-relaxed max-w-xl">
+              <motion.p initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.4, ease }} className="mt-5 text-base sm:text-lg text-emerald-50/95 leading-relaxed max-w-2xl mx-auto">
                 {plePage.heroText || 'From our pioneer Primary Seven class in 2020 (13 candidates, 7 First Grades) to becoming an official UNEB Sitting Centre in 2024—explore every exam year and see where our graduates shine today.'}
               </motion.p>
 
-              <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.55, ease }} className="mt-8 flex flex-wrap gap-3">
+              <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.55, ease }} className="mt-8 flex flex-wrap justify-center gap-3">
                 <a href="#results-story" className="inline-flex items-center gap-2 rounded-full bg-brand-orange hover:bg-brand-darkOrange text-white px-7 py-3.5 text-base font-bold shadow-lg transition-all hover:-translate-y-0.5">
                   Read Our P.L.E. Story <ArrowRight size={17} />
                 </a>
-                <a href="#pioneers-story" className="inline-flex items-center gap-2 rounded-full border border-white/40 hover:bg-white/10 text-white px-6 py-3.5 text-base font-semibold transition-colors">
+                <a href="#pioneers-story" className="inline-flex items-center gap-2 rounded-full border border-white/50 bg-white/15 hover:bg-white/25 backdrop-blur-xs text-white px-6 py-3.5 text-base font-semibold transition-colors">
                   Meet Our Pioneers
                 </a>
-              </motion.div>
-            </div>
-
-            <div className="lg:col-span-5 relative h-[380px] sm:h-[440px]">
-              <div className="absolute right-2 top-2 w-[85%] h-[90%] rounded-t-[999px] rounded-b-3xl border-2 border-brand-gold/80 translate-x-3 translate-y-3" aria-hidden="true" />
-              <motion.div style={{ y: lift }} className="absolute right-2 top-2 w-[85%] h-[90%] rounded-t-[999px] rounded-b-3xl overflow-hidden shadow-2xl">
-                <Photo
-                  loading="eager"
-                  fetchPriority="high"
-                  src={heroPhoto}
-                  alt={`${site.fullName} pupils`}
-                  icon={Trophy}
-                  className="w-full h-full object-cover"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
-              </motion.div>
-
-              <motion.div
-                animate={{ y: [0, -10, 0] }}
-                transition={{ repeat: Infinity, duration: 5, ease: 'easeInOut' }}
-                className="absolute left-0 bottom-6 bg-brand-cream text-brand-ink rounded-2xl shadow-2xl px-4 sm:px-5 py-3.5 sm:py-4 flex items-center gap-3 sm:gap-3.5 border border-brand-green/15 max-w-[calc(100%-0.5rem)]"
-              >
-                <span className="flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-xl bg-brand-orange text-white shrink-0">
-                  <Award size={22} />
-                </span>
-                <div className="min-w-0">
-                  <b className="disp block text-lg sm:text-xl text-brand-green leading-none">{plePage.heroStatTitle || '93% Div 1'}</b>
-                  <span className="text-xs font-semibold text-brand-muted">{plePage.heroStatSub || '14 of 15 in 2024 · Best: Agg. 7'}</span>
-                </div>
               </motion.div>
             </div>
           </div>
         </section>
 
-        {/* 2. EXAM STAGE (no auto-rotation: pick a year yourself) */}
+        {/* 2. EXAM STAGE */}
         <section id="results-story" className="scroll-mt-24 py-16 lg:py-24 bg-brand-peach">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
 
@@ -758,7 +761,7 @@ export default function Academics() {
           </div>
         </section>
 
-        {/* 4. ATMOSPHERIC PHOTO CTA (editable plePage.ctaPhoto, ctaTitle, ctaText) */}
+        {/* 4. ATMOSPHERIC PHOTO CTA (with both phone numbers) */}
         <section className="relative py-24 lg:py-32 text-white px-4 overflow-hidden bg-brand-darkGreen">
           <img
             src={ctaPhoto}
@@ -768,7 +771,7 @@ export default function Academics() {
             aria-hidden="true"
             className="absolute inset-0 w-full h-full object-cover"
           />
-          <div className="absolute inset-0 bg-brand-darkGreen/80" />
+          <div style={{ background: 'linear-gradient(to right, rgba(16, 79, 49, 0.86), rgba(25, 115, 72, 0.76), rgba(16, 79, 49, 0.84))' }} className="absolute inset-0" />
           <motion.div {...inView()} className="relative max-w-4xl mx-auto text-center">
             <span className="inline-block rounded-full bg-brand-orange px-4 py-1.5 text-xs font-bold uppercase tracking-[0.18em] text-white mb-5">
               Strive to Excel
@@ -779,13 +782,18 @@ export default function Academics() {
             <p className="mt-4 text-lg text-emerald-50/90 max-w-xl mx-auto">
               {plePage.ctaText || `Registration is open from Baby Class to Primary Seven (Day & Boarding) at UNEB Centre No. ${site.unebCentre}.`}
             </p>
-            <div className="mt-8 flex flex-wrap justify-center gap-4">
+            <div className="mt-8 flex flex-wrap justify-center gap-3.5">
               <Link to="/admissions" className="inline-flex items-center gap-2 bg-brand-orange hover:bg-brand-darkOrange text-white px-8 py-4 rounded-full text-base font-bold shadow-xl transition-all hover:-translate-y-0.5">
                 Apply for admission <ArrowRight size={17} />
               </Link>
-              <a href={`tel:${site.phoneTel}`} className="inline-flex items-center gap-2 border border-white/40 hover:bg-white/15 px-7 py-4 rounded-full text-base font-semibold transition-colors">
+              <a href={`tel:${site.phoneTel}`} className="inline-flex items-center gap-2 border border-white/45 bg-white/10 hover:bg-white/20 backdrop-blur-xs px-7 py-4 rounded-full text-base font-semibold transition-colors">
                 <Phone size={17} /> {site.phone}
               </a>
+              {site.secondaryPhone && (
+                <a href={`tel:${site.secondaryPhoneTel}`} className="inline-flex items-center gap-2 border border-white/45 bg-white/10 hover:bg-white/20 backdrop-blur-xs px-7 py-4 rounded-full text-base font-semibold transition-colors">
+                  <Phone size={17} /> {site.secondaryPhone}
+                </a>
+              )}
             </div>
           </motion.div>
         </section>
