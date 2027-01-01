@@ -45,13 +45,47 @@ const stampOf = (it) => {
   return isNaN(t) ? 0 : t;
 };
 
-// Distributes photos left-to-right into N balanced masonry columns without cropping any photo's aspect ratio
-function splitIntoColumns(items, colCount) {
-  const cols = Array.from({ length: colCount }, () => []);
-  items.forEach((item, idx) => {
-    cols[idx % colCount].push({ item, idx });
-  });
-  return cols;
+// Packs photos into justified Google-Photos-style rows: zero cropping AND zero lopsided gaps
+function packJustifiedRows(items, ratios, targetSum = 2.6, maxPerRow = 3) {
+  const n = items.length;
+  if (!n) return [];
+  const entries = items.map((item, idx) => ({
+    item,
+    idx,
+    ratio: ratios[item.id || item.image] || 1.33,
+  }));
+  if (n === 1) return [entries];
+
+  const rows = [];
+  let i = 0;
+  while (i < n) {
+    const rem = n - i;
+    if (rem <= 2) {
+      rows.push(entries.slice(i));
+      break;
+    }
+    if (rem === 4 && maxPerRow >= 2) {
+      rows.push(entries.slice(i, i + 2));
+      rows.push(entries.slice(i + 2, i + 4));
+      break;
+    }
+    const row = [];
+    let sum = 0;
+    while (i < n && row.length < maxPerRow) {
+      if (n - i === 1 && row.length >= 2) break;
+      row.push(entries[i]);
+      sum += entries[i].ratio;
+      i += 1;
+      if (sum >= targetSum && n - i !== 1) break;
+    }
+    rows.push(row);
+  }
+
+  if (rows.length >= 2 && rows[rows.length - 1].length === 1 && rows[rows.length - 2].length >= 3) {
+    const moved = rows[rows.length - 2].pop();
+    rows[rows.length - 1].unshift(moved);
+  }
+  return rows;
 }
 
 export default function Gallery() {
@@ -74,6 +108,14 @@ export default function Gallery() {
   const [category, setCategory] = useState('All');
   const [limit, setLimit] = useState(18);
   const [lightboxIdx, setLightboxIdx] = useState(null);
+  const [ratios, setRatios] = useState({});
+
+  const recordRatio = (key, imgEl) => {
+    if (!key || !imgEl?.naturalWidth || !imgEl?.naturalHeight) return;
+    const raw = imgEl.naturalWidth / imgEl.naturalHeight;
+    const clamped = Math.max(0.5, Math.min(2.2, Number(raw.toFixed(3))));
+    setRatios((prev) => (prev[key] === clamped ? prev : { ...prev, [key]: clamped }));
+  };
 
   const liveItems = useMemo(() => {
     return cGallery.items
@@ -81,7 +123,6 @@ export default function Gallery() {
       .sort((a, b) => stampOf(b) - stampOf(a));
   }, [cGallery.items]);
 
-  // Only show category tabs when photos actually have categories
   const categories = useMemo(() => {
     const map = new Map();
     liveItems.forEach((it) => {
@@ -100,8 +141,8 @@ export default function Gallery() {
   }, [liveItems, activeCategory]);
 
   const visibleItems = filtered.slice(0, limit);
-  const cols2 = useMemo(() => splitIntoColumns(visibleItems, 2), [visibleItems]);
-  const cols3 = useMemo(() => splitIntoColumns(visibleItems, 3), [visibleItems]);
+  const tabletRows = useMemo(() => packJustifiedRows(visibleItems, ratios, 1.9, 2), [visibleItems, ratios]);
+  const desktopRows = useMemo(() => packJustifiedRows(visibleItems, ratios, 2.55, 3), [visibleItems, ratios]);
 
   const activePhoto = lightboxIdx !== null ? filtered[lightboxIdx] : null;
 
@@ -125,17 +166,23 @@ export default function Gallery() {
     };
   }, [lightboxIdx, filtered.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const renderPhotoCard = (item, idx, width = 900, singleSolo = false) => {
+  const renderCard = (item, idx, { ratio = null, singleSolo = false, imgWidth = 960 } = {}) => {
+    const key = item.id || item.image;
     const caption = textOf(item);
     const cat = String(item.category || '').trim();
+    const flexStyle = ratio
+      ? { flex: `${ratio} 1 0%`, aspectRatio: String(ratio) }
+      : undefined;
+
     return (
       <motion.figure
-        key={item.id || item.image + idx}
-        initial={reduce ? false : { opacity: 0, y: 18 }}
+        key={`${key}-${idx}`}
+        style={flexStyle}
+        initial={reduce ? false : { opacity: 0, y: 16 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, margin: '-30px' }}
         transition={{ duration: 0.45, delay: (idx % 6) * 0.04, ease }}
-        className={`group relative overflow-hidden rounded-2xl sm:rounded-3xl bg-[#B8DEC5] shadow-md hover:shadow-2xl transition-shadow ${
+        className={`group relative overflow-hidden rounded-2xl sm:rounded-3xl bg-[#B8DEC5] shadow-md hover:shadow-2xl transition-shadow min-w-0 ${
           singleSolo ? 'max-w-4xl mx-auto w-full' : 'w-full'
         }`}
       >
@@ -143,29 +190,35 @@ export default function Gallery() {
           type="button"
           onClick={() => setLightboxIdx(idx)}
           aria-label={`View photo${caption ? `: ${caption}` : ''}`}
-          className="relative block w-full cursor-zoom-in focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-orange"
+          className={`relative block w-full cursor-zoom-in focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-orange ${
+            ratio ? 'h-full' : ''
+          }`}
         >
-          {/* Natural uncropped aspect ratio: respects wide rectangular, square, and tall portrait photos */}
           <Photo
             loading={idx < 4 ? 'eager' : 'lazy'}
-            src={cdn(item.image, width)}
+            src={cdn(item.image, imgWidth)}
             alt={altOf(item)}
             icon={Camera}
-            className={`w-full h-auto block transition-transform duration-700 group-hover:scale-[1.03] ${
-              singleSolo ? 'max-h-[75vh] object-contain bg-[#0B2E1D]' : ''
+            onLoad={(e) => recordRatio(key, e.currentTarget)}
+            className={`w-full block transition-transform duration-700 group-hover:scale-[1.03] ${
+              ratio
+                ? 'h-full object-cover object-center'
+                : singleSolo
+                  ? 'h-auto max-h-[75vh] object-contain bg-[#0B2E1D]'
+                  : 'h-auto'
             }`}
           />
 
           {/* Subtle hover zoom badge */}
-          <span className="pointer-events-none absolute right-3.5 top-3.5 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white/95 text-brand-green opacity-0 shadow-lg transition-opacity duration-300 group-hover:opacity-100">
-            <Maximize2 size={15} />
+          <span className="pointer-events-none absolute right-3 top-3 z-10 flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full bg-white/95 text-brand-green opacity-0 shadow-lg transition-opacity duration-300 group-hover:opacity-100">
+            <Maximize2 size={14} />
           </span>
 
           {/* Optional category pill */}
           {cat && (
             <span
               style={{ backgroundColor: 'rgba(25, 115, 72, 0.90)' }}
-              className="pointer-events-none absolute left-3.5 top-3.5 z-10 rounded-full px-3 py-1 text-[11px] font-bold text-brand-gold shadow-md backdrop-blur-md border border-white/20"
+              className="pointer-events-none absolute left-3 top-3 z-10 rounded-full px-3 py-1 text-[11px] font-bold text-brand-gold shadow-md backdrop-blur-md border border-white/20 max-w-[calc(100%-3.5rem)] truncate"
             >
               {cat}
             </span>
@@ -173,10 +226,10 @@ export default function Gallery() {
 
           {/* Optional description badge (light frosted glass hugging ONLY the words) */}
           {caption && (
-            <figcaption className="pointer-events-none absolute inset-x-3 bottom-3 z-10 flex justify-start">
+            <figcaption className="pointer-events-none absolute inset-x-2.5 sm:inset-x-3 bottom-2.5 sm:bottom-3 z-10 flex justify-start">
               <span
                 style={{ backgroundColor: 'rgba(255, 255, 255, 0.88)', color: '#104F31' }}
-                className="inline-block max-w-full rounded-xl px-3.5 py-2 text-left text-xs sm:text-sm font-semibold leading-snug shadow-md backdrop-blur-md border border-white/60 line-clamp-3"
+                className="inline-block max-w-full rounded-xl px-3 py-1.5 sm:px-3.5 sm:py-2 text-left text-xs sm:text-sm font-semibold leading-snug shadow-md backdrop-blur-md border border-white/60 line-clamp-3"
               >
                 {caption}
               </span>
@@ -194,7 +247,7 @@ export default function Gallery() {
 
       <div className="sl text-brand-ink overflow-x-clip" style={{ backgroundColor: LIGHT_GREEN }}>
 
-        {/* COMPACT PHOTO-FIRST HEADER (Safe padding below fixed navbar) */}
+        {/* COMPACT PHOTO-FIRST HEADER */}
         <section onMouseMove={onHeroMove} className="relative bg-brand-green text-white pt-[calc(var(--nav-h,96px)+1.75rem)] pb-8 sm:pb-10 overflow-hidden">
           <div className="sl-dots pointer-events-none absolute inset-0 opacity-[0.14]" aria-hidden="true" />
           <motion.div style={{ background: heroSpot }} className="pointer-events-none absolute inset-0" aria-hidden="true" />
@@ -227,7 +280,7 @@ export default function Gallery() {
           </svg>
         </div>
 
-        {/* LIGHTER GREEN UNCROPED MASONRY PHOTO GALLERY */}
+        {/* LIGHTER GREEN JUSTIFIED PHOTO GALLERY */}
         <section className="min-h-[75vh] pt-4 pb-16 lg:pb-24" style={{ backgroundColor: LIGHT_GREEN }}>
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
@@ -263,7 +316,6 @@ export default function Gallery() {
             )}
 
             {waitingForReal ? (
-              /* Smooth green placeholders while waiting on first-ever load (no flash of fake stock photos!) */
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5" aria-label="Loading gallery photos">
                 {[260, 320, 280, 300, 250, 310].map((h, i) => (
                   <div
@@ -284,40 +336,28 @@ export default function Gallery() {
                 )}
               </div>
             ) : visibleItems.length === 1 ? (
-              <div>{renderPhotoCard(visibleItems[0], 0, 1400, true)}</div>
-            ) : visibleItems.length === 2 || visibleItems.length === 4 ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5 items-start">
-                {visibleItems.map((item, idx) => renderPhotoCard(item, idx, 1000))}
-              </div>
-            ) : visibleItems.length === 3 ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 items-start">
-                {visibleItems.map((item, idx) => (
-                  <div key={item.id || item.image + idx} className={idx === 2 ? 'sm:col-span-2 lg:col-span-1' : ''}>
-                    {renderPhotoCard(item, idx, 900)}
-                  </div>
-                ))}
-              </div>
+              <div>{renderCard(visibleItems[0], 0, { singleSolo: true, imgWidth: 1400 })}</div>
             ) : (
               <>
-                {/* Mobile: 1 column */}
-                <div className="grid grid-cols-1 gap-4 sm:hidden">
-                  {visibleItems.map((item, idx) => renderPhotoCard(item, idx, 760))}
+                {/* Mobile: 1 column, natural height per photo */}
+                <div className="space-y-4 sm:hidden">
+                  {visibleItems.map((item, idx) => renderCard(item, idx, { imgWidth: 760 }))}
                 </div>
 
-                {/* Tablet: 2 masonry columns */}
-                <div className="hidden sm:grid lg:hidden grid-cols-2 gap-5 items-start">
-                  {cols2.map((col, cIdx) => (
-                    <div key={`tcol-${cIdx}`} className="space-y-5">
-                      {col.map(({ item, idx }) => renderPhotoCard(item, idx, 820))}
+                {/* Tablet: Justified 2-item rows (flat bottom, zero cropping, zero gaps) */}
+                <div className="hidden sm:block lg:hidden space-y-4">
+                  {tabletRows.map((row, rIdx) => (
+                    <div key={`trow-${rIdx}`} className="flex items-stretch gap-4">
+                      {row.map(({ item, idx, ratio }) => renderCard(item, idx, { ratio, imgWidth: 850 }))}
                     </div>
                   ))}
                 </div>
 
-                {/* Desktop: 3 masonry columns */}
-                <div className="hidden lg:grid grid-cols-3 gap-5 items-start">
-                  {cols3.map((col, cIdx) => (
-                    <div key={`dcol-${cIdx}`} className="space-y-5">
-                      {col.map(({ item, idx }) => renderPhotoCard(item, idx, 860))}
+                {/* Desktop: Justified 2-3 item rows (flat bottom, zero cropping, zero gaps) */}
+                <div className="hidden lg:block space-y-5">
+                  {desktopRows.map((row, rIdx) => (
+                    <div key={`drow-${rIdx}`} className="flex items-stretch gap-5">
+                      {row.map(({ item, idx, ratio }) => renderCard(item, idx, { ratio, imgWidth: ratio > 1.2 ? 1050 : 800 }))}
                     </div>
                   ))}
                 </div>
