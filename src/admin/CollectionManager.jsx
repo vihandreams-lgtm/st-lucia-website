@@ -129,6 +129,7 @@ function ItemForm({ schema, initial, onClose, onSave }) {
         <label htmlFor={id} className={label}><span>{f.label}{f.required && <span className="text-brand-orange"> *</span>}</span>{f.max && <span className="font-medium normal-case tracking-normal">{String(v).length}/{f.max}</span>}</label>
         {f.type === 'textarea' && <textarea id={id} rows={f.rows || 3} maxLength={f.max} value={v} onChange={(e) => set(f.key, e.target.value)} className={input} />}
         {f.type === 'text' && <><input id={id} list={f.suggestions ? `dl-${f.key}` : undefined} maxLength={f.max} value={v} onChange={(e) => set(f.key, e.target.value)} className={input} />{f.suggestions && <datalist id={`dl-${f.key}`}>{f.suggestions.map((s) => <option key={s} value={s} />)}</datalist>}</>}
+        {f.type === 'number' && <input id={id} type="number" min={1} value={v} onChange={(e) => set(f.key, e.target.value)} className={input} />}
         {f.type === 'date' && <input id={id} type="date" value={v} onChange={(e) => set(f.key, e.target.value)} className={input} />}
         {f.type === 'datetime' && <input id={id} type="datetime-local" value={v} onChange={(e) => set(f.key, e.target.value)} className={input} />}
         {f.type === 'select' && <select id={id} value={v} onChange={(e) => set(f.key, e.target.value)} className={input}>{f.options.map(([val, text]) => <option key={val} value={val}>{text}</option>)}</select>}
@@ -177,7 +178,6 @@ export default function CollectionManager() {
   const [filter, setFilter] = useState('all');
   const [cohortFilter, setCohortFilter] = useState('all');
 
-  // Gallery bulk multi-photo & paste upload state
   const bulkInputRef = useRef(null);
   const bulkHandlerRef = useRef(null);
   const [bulkCategory, setBulkCategory] = useState('');
@@ -200,6 +200,19 @@ export default function CollectionManager() {
 
   const sorted = useMemo(() => {
     if (!items || !schema) return [];
+    if (name === 'pioneers') {
+      return [...items].sort((a, b) => {
+        const cohortCmp = String(b.cohort || '').localeCompare(String(a.cohort || ''));
+        if (cohortCmp !== 0) return cohortCmp;
+        const ordA = Number(a.displayOrder) || 999;
+        const ordB = Number(b.displayOrder) || 999;
+        if (ordA !== ordB) return ordA - ordB;
+        const featA = a.featured ? 1 : 0;
+        const featB = b.featured ? 1 : 0;
+        if (featA !== featB) return featB - featA;
+        return String(a.name || '').localeCompare(String(b.name || ''));
+      });
+    }
     const k = schema.dateKey;
     return [...items].sort((a, b) => {
       let cmp = 0;
@@ -213,7 +226,7 @@ export default function CollectionManager() {
       if (cmp !== 0) return cmp;
       return String(a[schema.titleKey] || a.title || '').localeCompare(String(b[schema.titleKey] || b.title || ''));
     });
-  }, [items, schema]);
+  }, [items, schema, name]);
 
   const liveCount = sorted.filter((i) => i.published !== false).length;
   const hiddenCount = sorted.filter((i) => i.published === false).length;
@@ -273,7 +286,8 @@ export default function CollectionManager() {
               ? `Achieved ${c.agg} aggregates (${c.div}) in the ${cCohort.year} Primary Leaving Examinations at St. Lucia Learning Centre.`
               : `Completed Primary Seven (${c.div}) in ${cCohort.year} at St. Lucia Learning Centre.`,
             photo: '',
-            featured: false,
+            displayOrder: c.idx + 1,
+            featured: c.idx < 3,
             published: true,
             updatedAt: serverTimestamp(),
           })
@@ -287,7 +301,7 @@ export default function CollectionManager() {
     setSyncing(true);
     try {
       await Promise.all(ops);
-      setToast(`Imported ${ops.length} pupil${ops.length === 1 ? '' : 's'} from P.L.E. Results! Tap Edit on any pupil to add their secondary school & O-Level result.`);
+      setToast(`Imported ${ops.length} pupil${ops.length === 1 ? '' : 's'} from P.L.E. Results! Top 3 are featured, and you can edit their schools anytime.`);
     } catch {
       setToast('Could not sync from P.L.E. Results. Please check your internet and try again.');
     }
@@ -313,7 +327,7 @@ export default function CollectionManager() {
         });
         uploaded += 1;
       } catch {
-        // continue remaining files
+        // continue
       }
     }
     setBulkStatus(null);
@@ -327,7 +341,6 @@ export default function CollectionManager() {
 
   bulkHandlerRef.current = handleBulkUpload;
 
-  // Global Cmd+V / Ctrl+V paste on the Photo Gallery admin page (when not typing in a text box or modal)
   useEffect(() => {
     if (name !== 'gallery' || editing || removing) return undefined;
     const onPaste = (e) => {
@@ -507,7 +520,7 @@ export default function CollectionManager() {
               <p className="mt-1 max-w-2xl text-xs sm:text-sm text-[#4A5D52]">
                 {pleSyncCohorts.length === 0
                   ? 'First save your exam year and candidate list under “P.L.E. Results” in the sidebar, then come back here to copy all pupils with one click.'
-                  : 'Imports Full Name, Cohort & P.L.E. Score automatically without touching any pupils you have already edited.'}
+                  : 'Imports Full Name, Cohort, Position & P.L.E. Score automatically without touching any pupils you have already edited.'}
               </p>
             </div>
 
@@ -615,6 +628,7 @@ export default function CollectionManager() {
             const thumb = it.image || it.photo;
             const metaText = fmtMeta(schema, it[schema.dateKey]);
             const needsPlacement = name === 'pioneers' && !String(it.secondarySchool || '').trim() && !String(it.olevelPerformance || '').trim();
+            const orderNum = name === 'pioneers' && (it.displayOrder || it.displayOrder === 0) ? `#${it.displayOrder}` : null;
             return (
               <li key={it.id} className="group flex items-center gap-4 rounded-2xl border border-black/[0.06] bg-white p-4 shadow-[0_2px_10px_rgba(20,33,25,0.03)] transition-all hover:border-brand-green/35 hover:shadow-md">
                 {thumb && <img src={cdn(thumb, 240)} alt="" className="hidden h-14 w-20 shrink-0 rounded-xl object-cover sm:block" />}
@@ -622,12 +636,13 @@ export default function CollectionManager() {
                   <p className="disp truncate text-[17px] font-semibold text-[#142119]">{titleOf(it)}</p>
                   <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[#4A5D52]">
                     {metaText && <span className="font-medium">{metaText}</span>}
+                    {orderNum && <span className="rounded-md bg-stone-100 px-2 py-0.5 font-bold text-brand-ink">{orderNum}</span>}
                     {it.category && <span className="rounded-full bg-[#FFF2E6] px-2.5 py-0.5 font-semibold text-brand-orange">{it.category}</span>}
                     {it.aggregate && <span className="rounded-full bg-[#FFF2E6] px-2.5 py-0.5 font-semibold text-brand-orange">{it.aggregate}</span>}
                     {it.secondarySchool && <span className="font-medium text-brand-green">→ {it.secondarySchool}</span>}
                     {it.olevelPerformance && <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 font-semibold text-emerald-800">{it.olevelPerformance}</span>}
                     {needsPlacement && <span className="rounded-full bg-amber-100 px-2.5 py-0.5 font-semibold text-amber-900">Needs school & O-Level</span>}
-                    {it.featured && <span className="inline-flex items-center gap-1 rounded-full bg-amber-300 px-2.5 py-0.5 font-bold text-[#142119]"><Star size={11} /> Featured</span>}
+                    {it.featured && <span className="inline-flex items-center gap-1 rounded-full bg-amber-300 px-2.5 py-0.5 font-bold text-[#142119]"><Star size={11} /> Top 3 Card</span>}
                     {it.urgent && <span className="rounded-full bg-brand-orange px-2.5 py-0.5 font-bold text-white">Important</span>}
                     {it.published === false
                       ? <span className="inline-flex items-center gap-1 rounded-full bg-stone-200 px-2.5 py-0.5 font-semibold text-[#4A5D52]"><EyeOff size={11} /> Hidden</span>

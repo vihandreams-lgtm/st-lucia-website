@@ -93,11 +93,38 @@ const samplePioneers = [
     olevelPerformance: 'Senior Four Candidate',
     story: 'Led our very first Primary Seven class of 13 candidates in 2020, helping St. Lucia earn 7 First Grades and inspiring every younger pupil who followed.',
     photo: '',
+    displayOrder: 1,
     featured: true,
     published: true,
   },
   {
     id: 'pi-2',
+    name: '2020 First Grade Scholar A',
+    cohort: '2020 Pioneer Class',
+    aggregate: '8 Agg. (Div 1)',
+    secondarySchool: 'Secondary Placement',
+    olevelPerformance: 'In Secondary School',
+    story: 'Attained a strong Division One score in the 2020 Primary Leaving Examinations as part of St. Lucia’s pioneering cohort.',
+    photo: '',
+    displayOrder: 2,
+    featured: true,
+    published: true,
+  },
+  {
+    id: 'pi-3',
+    name: '2020 First Grade Scholar B',
+    cohort: '2020 Pioneer Class',
+    aggregate: '9 Agg. (Div 1)',
+    secondarySchool: 'Secondary Placement',
+    olevelPerformance: 'In Secondary School',
+    story: 'Achieved First Grade honors in 2020, demonstrating the standard of academic focus established from the beginning.',
+    photo: '',
+    displayOrder: 3,
+    featured: true,
+    published: true,
+  },
+  {
+    id: 'pi-4',
     name: 'Bukenya Georgewilliam',
     cohort: '2024 P.L.E. Class',
     aggregate: '7 Agg. (Div 1)',
@@ -105,31 +132,8 @@ const samplePioneers = [
     olevelPerformance: 'In Secondary School',
     story: 'One of three top pupils who earned 7 aggregates in 2024 during St. Lucia’s first year as an official UNEB sitting centre.',
     photo: '',
+    displayOrder: 1,
     featured: true,
-    published: true,
-  },
-  {
-    id: 'pi-3',
-    name: 'Kintu Gideon',
-    cohort: '2024 P.L.E. Class',
-    aggregate: '7 Agg. (Div 1)',
-    secondarySchool: 'Secondary Placement',
-    olevelPerformance: 'In Secondary School',
-    story: 'Earned 7 aggregates in the 2024 Primary Leaving Examinations through steady discipline and close teamwork with teachers.',
-    photo: '',
-    featured: true,
-    published: true,
-  },
-  {
-    id: 'pi-4',
-    name: 'Muwonge Fahad',
-    cohort: '2024 P.L.E. Class',
-    aggregate: '7 Agg. (Div 1)',
-    secondarySchool: 'Secondary Placement',
-    olevelPerformance: 'In Secondary School',
-    story: 'Scored 7 aggregates in the 2024 Primary Leaving Examinations, showing how consistent guidance helps every pupil excel.',
-    photo: '',
-    featured: false,
     published: true,
   },
 ];
@@ -163,7 +167,6 @@ const aggNumOf = (txt) => {
   const m = String(txt || '').match(/\d+/);
   return m ? parseInt(m[0], 10) : 99;
 };
-const hasPlacementInfo = (p) => Boolean(String(p.secondarySchool || '').trim() || String(p.olevelPerformance || '').trim());
 
 const initialsOf = (name) =>
   String(name || '').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || 'SL';
@@ -265,20 +268,37 @@ export default function Academics() {
   }, [cPle.items]);
 
   const pioneersList = useMemo(() => {
-    return cPioneers.items
-      .filter((p) => p.published !== false && p.name)
+    return cPioneers.items.filter((p) => p.published !== false && p.name);
+  }, [cPioneers.items]);
+
+  // All distinct cohorts in descending order
+  const cohorts = useMemo(() => {
+    return Array.from(new Set(pioneersList.map((p) => p.cohort).filter(Boolean))).sort().reverse();
+  }, [pioneersList]);
+
+  // Which cohort shows in the 3 top cards (Admin Studio controlled, never mixed years!)
+  const chosenCohort = useMemo(() => {
+    const desired = String(plePage.featuredCohort || '').trim();
+    if (desired && cohorts.includes(desired)) return desired;
+    return cohorts[0] || '2020 Pioneer Class';
+  }, [plePage.featuredCohort, cohorts]);
+
+  // The 3 pupils strictly from that chosen cohort, sorted by your exact Display Order (1, 2, 3...)
+  const featured = useMemo(() => {
+    const list = pioneersList.filter((p) => p.cohort === chosenCohort);
+    return list
       .sort((a, b) => {
+        const ordA = Number(a.displayOrder) || 999;
+        const ordB = Number(b.displayOrder) || 999;
+        if (ordA !== ordB) return ordA - ordB;
         const feat = (b.featured ? 1 : 0) - (a.featured ? 1 : 0);
         if (feat !== 0) return feat;
-        const info = (hasPlacementInfo(b) ? 1 : 0) - (hasPlacementInfo(a) ? 1 : 0);
-        if (info !== 0) return info;
         const agg = aggNumOf(a.aggregate) - aggNumOf(b.aggregate);
         if (agg !== 0) return agg;
         return String(a.name).localeCompare(String(b.name));
-      });
-  }, [cPioneers.items]);
-
-  const featured = pioneersList.slice(0, 3);
+      })
+      .slice(0, 3);
+  }, [pioneersList, chosenCohort]);
 
   const [activeIdx, setActiveIdx] = useState(0);
   const [yearInput, setYearInput] = useState('');
@@ -291,7 +311,7 @@ export default function Academics() {
 
   const [pioneersOpen, setPioneersOpen] = useState(false);
   const [pioneerSearch, setPioneerSearch] = useState('');
-  const [pioneerFilter, setPioneerFilter] = useState('all');
+  const [pioneerFilter, setPioneerFilter] = useState(() => chosenCohort);
 
   const safeIdx = years.length ? activeIdx % years.length : 0;
   const activeCohort = years[safeIdx];
@@ -343,17 +363,23 @@ export default function Academics() {
     });
   }, [activeCohort, modalFilter, modalSearch]);
 
-  const cohorts = useMemo(
-    () => ['all', ...Array.from(new Set(pioneersList.map((p) => p.cohort).filter(Boolean)))],
-    [pioneersList]
-  );
+  // Full-list popup sorted strictly by cohort and position
   const modalPioneers = useMemo(() => {
     const q = pioneerSearch.trim().toLowerCase();
-    return pioneersList.filter((p) => {
-      if (pioneerFilter !== 'all' && p.cohort !== pioneerFilter) return false;
-      if (!q) return true;
-      return `${p.name} ${p.cohort} ${p.secondarySchool} ${p.olevelPerformance} ${p.aggregate}`.toLowerCase().includes(q);
-    });
+    return pioneersList
+      .filter((p) => {
+        if (pioneerFilter !== 'all' && p.cohort !== pioneerFilter) return false;
+        if (!q) return true;
+        return `${p.name} ${p.cohort} ${p.secondarySchool} ${p.olevelPerformance} ${p.aggregate}`.toLowerCase().includes(q);
+      })
+      .sort((a, b) => {
+        const cCmp = String(b.cohort || '').localeCompare(String(a.cohort || ''));
+        if (cCmp !== 0) return cCmp;
+        const ordA = Number(a.displayOrder) || 999;
+        const ordB = Number(b.displayOrder) || 999;
+        if (ordA !== ordB) return ordA - ordB;
+        return aggNumOf(a.aggregate) - aggNumOf(b.aggregate);
+      });
   }, [pioneersList, pioneerFilter, pioneerSearch]);
 
   const previewRows = activeCohort ? activeCohort.rows.slice(0, 6) : [];
@@ -667,7 +693,7 @@ export default function Academics() {
           </div>
         </section>
 
-        {/* 3. PIONEERS: three at a glance + full-list pop-up */}
+        {/* 3. PIONEERS: 3 cards strictly from ONE selected cohort (no mixed years!) */}
         <div className="bg-brand-peach leading-none"><Wave /></div>
         <section
           id="pioneers-story"
@@ -681,77 +707,83 @@ export default function Academics() {
 
             <div className="grid lg:grid-cols-12 gap-8 items-end">
               <motion.div {...inView()} className="lg:col-span-7">
-                <Eyebrow n="02" light>Where Our Former Pupils Are Now</Eyebrow>
+                <Eyebrow n="02" light>{chosenCohort}</Eyebrow>
                 <h2 className="disp mt-3 text-3xl sm:text-5xl font-semibold text-white leading-tight">
-                  Pioneers & <span className="text-brand-gold italic">Secondary School Placement</span>
+                  {plePage.pioneersHeading || 'Pioneers & Secondary School Placement'}
                 </h2>
               </motion.div>
               <div className="lg:col-span-5">
                 <AliveText
-                  text="See how many aggregates our former pupils scored in P.L.E., which secondary schools they joined, and how they performed at O-Level."
+                  text={plePage.pioneersSubText || 'See how many aggregates our former pupils scored in P.L.E., which secondary schools they joined, and how they performed at O-Level.'}
                   className="text-base sm:text-lg text-emerald-50/90 leading-relaxed"
                 />
               </div>
             </div>
 
-            <div className="mt-10 grid gap-4 md:grid-cols-3">
-              {featured.map((pi, i) => (
-                <motion.article
-                  key={pi.id || pi.name + i}
-                  initial={reduce ? false : { opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, margin: '-30px' }}
-                  transition={{ duration: 0.55, delay: i * 0.1, ease }}
-                  className="group relative flex flex-col rounded-3xl bg-brand-cream text-brand-ink p-6 shadow-xl border border-white/20 transition-transform duration-300 hover:-translate-y-1.5"
-                >
-                  <span className="absolute top-0 inset-x-7 h-1 rounded-b-full bg-brand-orange" aria-hidden="true" />
-                  <div className="flex items-center gap-4">
-                    <Avatar pi={pi} className="h-14 w-14 rounded-2xl text-lg shadow-md group-hover:scale-105 transition-transform" />
-                    <div className="min-w-0">
-                      <b className="disp block text-lg sm:text-xl font-semibold text-brand-green leading-snug break-words">{pi.name}</b>
-                      <span className="text-xs font-semibold text-brand-muted">{pi.cohort}</span>
-                    </div>
-                  </div>
-
-                  <div className="mt-5 flex items-center justify-between rounded-2xl border border-brand-gold/60 bg-brand-gold/25 px-4 py-3">
-                    <span className="text-xs font-bold uppercase tracking-wider text-brand-muted">P.L.E. score</span>
-                    <b className="disp text-xl text-brand-ink">{shortAgg(pi.aggregate)}</b>
-                  </div>
-
-                  <div className="mt-5 space-y-4 text-sm">
-                    <div className="flex gap-3">
-                      <GraduationCap size={18} className="mt-0.5 shrink-0 text-brand-orange" />
-                      <div>
-                        <span className="block text-xs font-bold uppercase tracking-wider text-brand-muted">Secondary school</span>
-                        <b className="text-base text-brand-ink">{pi.secondarySchool || 'Partner Secondary School'}</b>
-                      </div>
-                    </div>
-                    <div className="flex gap-3">
-                      <Award size={18} className="mt-0.5 shrink-0 text-brand-orange" />
-                      <div>
-                        <span className="block text-xs font-bold uppercase tracking-wider text-brand-muted">O-Level result</span>
-                        <b className="text-base text-brand-green">{pi.olevelPerformance || 'In Progress'}</b>
-                      </div>
-                    </div>
-                  </div>
-
-                  <button
-                    onClick={() => setStoryModal(pi)}
-                    className="mt-6 inline-flex items-center justify-center gap-1.5 rounded-full border border-brand-orange/40 py-2.5 text-sm font-bold text-brand-orange hover:bg-brand-orange hover:text-white transition-colors"
+            {featured.length === 0 ? (
+              <div className="mt-10 rounded-3xl border border-dashed border-white/25 bg-white/10 p-8 text-center text-emerald-100">
+                No pupils found for {chosenCohort}. Select another cohort or add pupils in Admin Studio → Pioneers & Alumni.
+              </div>
+            ) : (
+              <div className="mt-10 grid gap-5 md:grid-cols-3">
+                {featured.map((pi, i) => (
+                  <motion.article
+                    key={pi.id || pi.name + i}
+                    initial={reduce ? false : { opacity: 0, y: 20 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, margin: '-30px' }}
+                    transition={{ duration: 0.55, delay: i * 0.1, ease }}
+                    className="group relative flex flex-col rounded-3xl bg-brand-cream text-brand-ink p-6 shadow-xl border border-white/20 transition-transform duration-300 hover:-translate-y-1.5"
                   >
-                    Read story <ArrowUpRight size={15} />
-                  </button>
-                </motion.article>
-              ))}
-            </div>
+                    <span className="absolute top-0 inset-x-7 h-1 rounded-b-full bg-brand-orange" aria-hidden="true" />
+                    <div className="flex items-center gap-4">
+                      <Avatar pi={pi} className="h-14 w-14 rounded-2xl text-lg shadow-md group-hover:scale-105 transition-transform" />
+                      <div className="min-w-0">
+                        <b className="disp block text-lg sm:text-xl font-semibold text-brand-green leading-snug break-words">{pi.name}</b>
+                        <span className="text-xs font-semibold text-brand-muted">{pi.cohort}</span>
+                      </div>
+                    </div>
 
-            {pioneersList.length > 3 && (
+                    <div className="mt-5 flex items-center justify-between rounded-2xl border border-brand-gold/60 bg-brand-gold/25 px-4 py-3">
+                      <span className="text-xs font-bold uppercase tracking-wider text-brand-muted">P.L.E. score</span>
+                      <b className="disp text-xl text-brand-ink">{shortAgg(pi.aggregate)}</b>
+                    </div>
+
+                    <div className="mt-5 space-y-4 text-sm flex-1">
+                      <div className="flex gap-3">
+                        <GraduationCap size={18} className="mt-0.5 shrink-0 text-brand-orange" />
+                        <div>
+                          <span className="block text-xs font-bold uppercase tracking-wider text-brand-muted">Secondary school</span>
+                          <b className="text-base text-brand-ink">{pi.secondarySchool || 'Partner Secondary School'}</b>
+                        </div>
+                      </div>
+                      <div className="flex gap-3">
+                        <Award size={18} className="mt-0.5 shrink-0 text-brand-orange" />
+                        <div>
+                          <span className="block text-xs font-bold uppercase tracking-wider text-brand-muted">O-Level result</span>
+                          <b className="text-base text-brand-green">{pi.olevelPerformance || 'In Progress'}</b>
+                        </div>
+                      </div>
+                    </div>
+
+                    <button
+                      onClick={() => setStoryModal(pi)}
+                      className="mt-6 inline-flex items-center justify-center gap-1.5 rounded-full border border-brand-orange/40 py-2.5 text-sm font-bold text-brand-orange hover:bg-brand-orange hover:text-white transition-colors"
+                    >
+                      Read story <ArrowUpRight size={15} />
+                    </button>
+                  </motion.article>
+                ))}
+              </div>
+            )}
+
+            {pioneersList.length > 0 && (
               <motion.div {...inView()} className="mt-8 flex flex-col sm:flex-row items-center justify-between gap-4 rounded-3xl border border-white/20 bg-white/10 px-6 py-5 backdrop-blur">
                 <p className="text-sm sm:text-base text-emerald-50/95 text-center sm:text-left">
-                  Showing 3 of {pioneersList.length} pioneers and former pupils
+                  Showing {chosenCohort} ({featured.length} of {pioneersList.filter((p) => p.cohort === chosenCohort).length || pioneersList.length} pupils)
                 </p>
                 <button
-                  onClick={() => { setPioneerFilter('all'); setPioneerSearch(''); setPioneersOpen(true); }}
+                  onClick={() => { setPioneerFilter(chosenCohort); setPioneerSearch(''); setPioneersOpen(true); }}
                   className="inline-flex w-full sm:w-auto justify-center items-center gap-2 rounded-full bg-brand-orange hover:bg-brand-darkOrange text-white px-7 py-3.5 text-sm sm:text-base font-bold shadow-lg transition-all hover:-translate-y-0.5"
                 >
                   View full list ({pioneersList.length}) <ArrowUpRight size={17} />
@@ -761,7 +793,7 @@ export default function Academics() {
           </div>
         </section>
 
-        {/* 4. ATMOSPHERIC PHOTO CTA (with both phone numbers) */}
+        {/* 4. ATMOSPHERIC PHOTO CTA */}
         <section className="relative py-24 lg:py-32 text-white px-4 overflow-hidden bg-brand-darkGreen">
           <img
             src={ctaPhoto}
@@ -914,7 +946,7 @@ export default function Academics() {
         )}
       </AnimatePresence>
 
-      {/* POP-UP 2: ALL PIONEERS */}
+      {/* POP-UP 2: ALL PIONEERS (Distinguished strictly by cohort tabs!) */}
       <AnimatePresence>
         {pioneersOpen && (
           <motion.div
@@ -952,19 +984,37 @@ export default function Academics() {
               </div>
 
               <div className="space-y-3 border-b border-brand-green/10 bg-brand-peach px-5 sm:px-6 py-4">
-                {cohorts.length > 2 && (
-                  <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                    {cohorts.map((c) => (
+                {/* Cohort Tabs: Strictly selects one cohort at a time */}
+                <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                  <button
+                    onClick={() => setPioneerFilter('all')}
+                    className={`shrink-0 rounded-full px-4 py-1.5 text-xs sm:text-sm font-bold transition-colors ${
+                      pioneerFilter === 'all'
+                        ? 'bg-brand-green text-white shadow-sm'
+                        : 'bg-white border border-brand-green/15 text-brand-ink hover:border-brand-green'
+                    }`}
+                  >
+                    All Cohorts ({pioneersList.length})
+                  </button>
+                  {cohorts.map((c) => {
+                    const count = pioneersList.filter((p) => p.cohort === c).length;
+                    const active = pioneerFilter === c;
+                    return (
                       <button
                         key={c}
                         onClick={() => setPioneerFilter(c)}
-                        className={`shrink-0 rounded-full px-4 py-1.5 text-xs sm:text-sm font-bold transition-colors ${pioneerFilter === c ? 'bg-brand-orange text-white' : 'bg-white border border-brand-green/15 text-brand-ink hover:border-brand-orange'}`}
+                        className={`shrink-0 rounded-full px-4 py-1.5 text-xs sm:text-sm font-bold transition-colors ${
+                          active
+                            ? 'bg-brand-orange text-white shadow-sm'
+                            : 'bg-white border border-brand-green/15 text-brand-ink hover:border-brand-orange'
+                        }`}
                       >
-                        {c === 'all' ? `All (${pioneersList.length})` : c}
+                        {c} ({count})
                       </button>
-                    ))}
-                  </div>
-                )}
+                    );
+                  })}
+                </div>
+
                 <label className="relative block">
                   <Search size={15} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-brand-muted" />
                   <input
@@ -978,7 +1028,7 @@ export default function Academics() {
 
               <div className="flex-1 overflow-y-auto bg-white px-4 sm:px-6 py-2">
                 {modalPioneers.length === 0 ? (
-                  <p className="py-10 text-center text-base text-brand-muted">No one matches that search.</p>
+                  <p className="py-10 text-center text-base text-brand-muted">No pupils found in this view.</p>
                 ) : (
                   <ul className="divide-y divide-brand-green/10">
                     {modalPioneers.map((pi, i) => (

@@ -242,11 +242,25 @@ const sections = {
 
   ple: [
     {
-      title: 'PLE & Pioneers page photos & hero',
-      text: 'Individual exam years (2020, 2024, 2025...) and Pioneer profiles are edited under “P.L.E. Results” and “Pioneers & Alumni” in the sidebar. The Home page P.L.E. & Pioneers Honor Roll is edited under the Home tab.',
+      title: 'Top banner (Hero)',
       fields: [
         { key: 'heroText', label: 'Top intro paragraph', type: 'textarea', rows: 3, max: 320 },
         { key: 'heroPhoto', label: 'Hero background photo (Landscape 16:9)', type: 'photo', aspect: '16/9' },
+      ],
+    },
+    {
+      title: 'Which Pioneer Cohort shows in the top 3 cards',
+      text: 'Choose which year’s class shows first on the 3 main cards. These 3 cards will only show pupils from this selected cohort (never mixed years!). All other cohorts remain organized in their own tabs.',
+      fields: [
+        {
+          key: 'featuredCohort',
+          label: 'Class to feature in top 3 cards',
+          type: 'text',
+          max: 40,
+          help: 'Type the exact cohort name, e.g. "2020 Pioneer Class" or "2024 P.L.E. Class".',
+        },
+        { key: 'pioneersHeading', label: 'Section heading', type: 'text', max: 90 },
+        { key: 'pioneersSubText', label: 'Subtitle text', type: 'textarea', rows: 2, max: 220 },
       ],
     },
     {
