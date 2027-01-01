@@ -24,7 +24,7 @@ const LIGHT_GREEN = '#D4ECDC';
 const img = (id, w = 960) => cdn(`https://images.unsplash.com/${id}?q=80&w=${w}&auto=format&fit=crop`, w);
 const ease = [0.22, 1, 0.36, 1];
 
-// Fallback preview photos shown only while your Photo Gallery database is empty
+// Fallback preview photos shown only if your Photo Gallery database is completely empty
 const sampleGallery = [
   { id: 'g1', caption: 'Bright classrooms welcoming Nursery & Primary learners in Wabigalo', category: 'Campus & Facilities', image: img('photo-1588072432836-e10032774350', 1000), featured: true, published: true },
   { id: 'g2', caption: 'Exploring Uganda first-hand on school study tours', category: 'Study Tours', image: img('photo-1503676260728-1c00da094a0b', 900), featured: false, published: true },
@@ -36,48 +36,22 @@ const sampleGallery = [
 
 const textOf = (it) => String(it.caption || it.title || '').trim();
 const altOf = (it) => it.imageAlt || textOf(it) || it.category || 'St. Lucia Learning Centre photo';
-const stampOf = (it) => (it.updatedAt?.toDate ? it.updatedAt.toDate().getTime() : 0);
+const stampOf = (it) => {
+  const v = it.updatedAt;
+  if (!v) return 0;
+  if (typeof v.toDate === 'function') return v.toDate().getTime();
+  if (typeof v.seconds === 'number') return v.seconds * 1000;
+  const t = new Date(v).getTime();
+  return isNaN(t) ? 0 : t;
+};
 
-// Builds exact, self-contained rows so every single row fills 100% of the screen width with zero trailing gaps
-function buildGalleryRows(items, allowFeatured) {
-  const n = items.length;
-  if (!n) return [];
-  const rows = [];
-  let i = 0;
-
-  while (i < n) {
-    const rem = n - i;
-    if (rem === 1) {
-      rows.push({ items: [{ item: items[i], idx: i }], type: 'one', solo: n === 1 });
-      i += 1;
-    } else if (rem === 2) {
-      rows.push({ items: [{ item: items[i], idx: i }, { item: items[i + 1], idx: i + 1 }], type: 'two', few: n <= 4 });
-      i += 2;
-    } else if (rem === 4) {
-      rows.push({ items: [{ item: items[i], idx: i }, { item: items[i + 1], idx: i + 1 }], type: 'two', few: n <= 4 });
-      rows.push({ items: [{ item: items[i + 2], idx: i + 2 }, { item: items[i + 3], idx: i + 3 }], type: 'two', few: n <= 4 });
-      i += 4;
-    } else if (allowFeatured && (items[i]?.featured || items[i + 1]?.featured) && rem >= 5) {
-      rows.push({
-        items: [{ item: items[i], idx: i }, { item: items[i + 1], idx: i + 1 }],
-        type: 'two-featured',
-        widePos: items[i]?.featured ? 0 : 1,
-      });
-      i += 2;
-    } else {
-      rows.push({
-        items: [
-          { item: items[i], idx: i },
-          { item: items[i + 1], idx: i + 1 },
-          { item: items[i + 2], idx: i + 2 },
-        ],
-        type: 'three',
-        few: n === 3,
-      });
-      i += 3;
-    }
-  }
-  return rows;
+// Distributes photos left-to-right into N balanced masonry columns without cropping any photo's aspect ratio
+function splitIntoColumns(items, colCount) {
+  const cols = Array.from({ length: colCount }, () => []);
+  items.forEach((item, idx) => {
+    cols[idx % colCount].push({ item, idx });
+  });
+  return cols;
 }
 
 export default function Gallery() {
@@ -88,6 +62,7 @@ export default function Gallery() {
   );
 
   const cGallery = useContent('gallery', sampleGallery);
+  const waitingForReal = cGallery.loading && cGallery.fromSample;
   const reduce = useReducedMotion();
   const { scrollYProgress } = useScroll();
   const bar = useSpring(scrollYProgress, { stiffness: 120, damping: 30 });
@@ -125,10 +100,8 @@ export default function Gallery() {
   }, [liveItems, activeCategory]);
 
   const visibleItems = filtered.slice(0, limit);
-  const rows = useMemo(
-    () => buildGalleryRows(visibleItems, activeCategory === 'All'),
-    [visibleItems, activeCategory]
-  );
+  const cols2 = useMemo(() => splitIntoColumns(visibleItems, 2), [visibleItems]);
+  const cols3 = useMemo(() => splitIntoColumns(visibleItems, 3), [visibleItems]);
 
   const activePhoto = lightboxIdx !== null ? filtered[lightboxIdx] : null;
 
@@ -152,6 +125,68 @@ export default function Gallery() {
     };
   }, [lightboxIdx, filtered.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const renderPhotoCard = (item, idx, width = 900, singleSolo = false) => {
+    const caption = textOf(item);
+    const cat = String(item.category || '').trim();
+    return (
+      <motion.figure
+        key={item.id || item.image + idx}
+        initial={reduce ? false : { opacity: 0, y: 18 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, margin: '-30px' }}
+        transition={{ duration: 0.45, delay: (idx % 6) * 0.04, ease }}
+        className={`group relative overflow-hidden rounded-2xl sm:rounded-3xl bg-[#B8DEC5] shadow-md hover:shadow-2xl transition-shadow ${
+          singleSolo ? 'max-w-4xl mx-auto w-full' : 'w-full'
+        }`}
+      >
+        <button
+          type="button"
+          onClick={() => setLightboxIdx(idx)}
+          aria-label={`View photo${caption ? `: ${caption}` : ''}`}
+          className="relative block w-full cursor-zoom-in focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-orange"
+        >
+          {/* Natural uncropped aspect ratio: respects wide rectangular, square, and tall portrait photos */}
+          <Photo
+            loading={idx < 4 ? 'eager' : 'lazy'}
+            src={cdn(item.image, width)}
+            alt={altOf(item)}
+            icon={Camera}
+            className={`w-full h-auto block transition-transform duration-700 group-hover:scale-[1.03] ${
+              singleSolo ? 'max-h-[75vh] object-contain bg-[#0B2E1D]' : ''
+            }`}
+          />
+
+          {/* Subtle hover zoom badge */}
+          <span className="pointer-events-none absolute right-3.5 top-3.5 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white/95 text-brand-green opacity-0 shadow-lg transition-opacity duration-300 group-hover:opacity-100">
+            <Maximize2 size={15} />
+          </span>
+
+          {/* Optional category pill */}
+          {cat && (
+            <span
+              style={{ backgroundColor: 'rgba(25, 115, 72, 0.90)' }}
+              className="pointer-events-none absolute left-3.5 top-3.5 z-10 rounded-full px-3 py-1 text-[11px] font-bold text-brand-gold shadow-md backdrop-blur-md border border-white/20"
+            >
+              {cat}
+            </span>
+          )}
+
+          {/* Optional description badge (light frosted glass hugging ONLY the words) */}
+          {caption && (
+            <figcaption className="pointer-events-none absolute inset-x-3 bottom-3 z-10 flex justify-start">
+              <span
+                style={{ backgroundColor: 'rgba(255, 255, 255, 0.88)', color: '#104F31' }}
+                className="inline-block max-w-full rounded-xl px-3.5 py-2 text-left text-xs sm:text-sm font-semibold leading-snug shadow-md backdrop-blur-md border border-white/60 line-clamp-3"
+              >
+                {caption}
+              </span>
+            </figcaption>
+          )}
+        </button>
+      </motion.figure>
+    );
+  };
+
   return (
     <MotionConfig reducedMotion="user">
       <style>{css}</style>
@@ -159,8 +194,8 @@ export default function Gallery() {
 
       <div className="sl text-brand-ink overflow-x-clip" style={{ backgroundColor: LIGHT_GREEN }}>
 
-        {/* COMPACT PHOTO-FIRST HEADER */}
-        <section onMouseMove={onHeroMove} className="relative bg-brand-green text-white pt-28 sm:pt-32 pb-8 sm:pb-10 overflow-hidden">
+        {/* COMPACT PHOTO-FIRST HEADER (Safe padding below fixed navbar) */}
+        <section onMouseMove={onHeroMove} className="relative bg-brand-green text-white pt-[calc(var(--nav-h,96px)+1.75rem)] pb-8 sm:pb-10 overflow-hidden">
           <div className="sl-dots pointer-events-none absolute inset-0 opacity-[0.14]" aria-hidden="true" />
           <motion.div style={{ background: heroSpot }} className="pointer-events-none absolute inset-0" aria-hidden="true" />
 
@@ -178,7 +213,8 @@ export default function Gallery() {
 
             <div className="flex items-center gap-3">
               <span className="inline-flex items-center gap-2 rounded-full bg-white/15 border border-white/25 px-4 py-2 text-xs sm:text-sm font-bold text-white backdrop-blur-xs">
-                <Camera size={15} className="text-brand-gold" /> {liveItems.length} Photo{liveItems.length === 1 ? '' : 's'}
+                <Camera size={15} className="text-brand-gold" />
+                {waitingForReal ? 'Loading photos...' : `${liveItems.length} Photo${liveItems.length === 1 ? '' : 's'}`}
               </span>
             </div>
           </div>
@@ -191,19 +227,19 @@ export default function Gallery() {
           </svg>
         </div>
 
-        {/* LIGHTER GREEN FULL-BLEED PHOTO ROWS */}
+        {/* LIGHTER GREEN UNCROPED MASONRY PHOTO GALLERY */}
         <section className="min-h-[75vh] pt-4 pb-16 lg:pb-24" style={{ backgroundColor: LIGHT_GREEN }}>
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
-            {cGallery.fromSample && (
+            {!waitingForReal && cGallery.fromSample && (
               <p className="mb-6 rounded-2xl bg-brand-green text-white px-5 py-2.5 text-xs sm:text-sm font-medium flex flex-wrap items-center justify-between gap-2 shadow-sm">
                 <span>Showing preview photos until you upload your real photos in Admin Studio → Photo Gallery.</span>
                 <span className="rounded-full bg-brand-gold text-brand-ink px-3 py-0.5 text-xs font-bold">Preview</span>
               </p>
             )}
 
-            {/* Optional category filter bar (auto-hides if no categories exist) */}
-            {categories.length > 0 && (
+            {/* Optional category filter bar */}
+            {!waitingForReal && categories.length > 0 && (
               <div role="tablist" aria-label="Filter gallery by category" className="mb-7 flex flex-wrap gap-2">
                 {categories.map(([cat, count]) => {
                   const active = activeCategory === cat;
@@ -226,7 +262,18 @@ export default function Gallery() {
               </div>
             )}
 
-            {visibleItems.length === 0 ? (
+            {waitingForReal ? (
+              /* Smooth green placeholders while waiting on first-ever load (no flash of fake stock photos!) */
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5" aria-label="Loading gallery photos">
+                {[260, 320, 280, 300, 250, 310].map((h, i) => (
+                  <div
+                    key={i}
+                    style={{ height: `${h}px` }}
+                    className="rounded-2xl sm:rounded-3xl bg-[#BCE0C9] animate-pulse"
+                  />
+                ))}
+              </div>
+            ) : visibleItems.length === 0 ? (
               <div className="min-h-[55vh] flex flex-col items-center justify-center rounded-3xl border border-dashed border-brand-green/30 bg-white/60 py-16 px-6 text-center">
                 <Camera className="h-10 w-10 text-brand-green" />
                 <p className="disp mt-3 text-xl font-semibold text-brand-green">No photos in this category yet</p>
@@ -236,107 +283,48 @@ export default function Gallery() {
                   </button>
                 )}
               </div>
-            ) : (
-              <div className="space-y-4 sm:space-y-5">
-                {rows.map((row, rIdx) => {
-                  const gridCls =
-                    row.type === 'one'
-                      ? 'grid grid-cols-1 gap-4 sm:gap-5'
-                      : row.type === 'two'
-                        ? 'grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5'
-                        : row.type === 'two-featured'
-                          ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4 sm:gap-5'
-                          : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5';
-
-                  const rowHeight =
-                    row.type === 'one'
-                      ? (row.solo ? 'h-[60vh] min-h-[360px] max-h-[680px]' : 'h-[290px] sm:h-[380px] lg:h-[440px]')
-                      : row.type === 'two'
-                        ? (row.few ? 'h-[280px] sm:h-[44vh] sm:min-h-[300px] sm:max-h-[520px]' : 'h-[270px] sm:h-[340px] lg:h-[380px]')
-                        : row.type === 'two-featured'
-                          ? 'h-[270px] sm:h-[330px] lg:h-[370px]'
-                          : (row.few ? 'h-[280px] sm:h-[330px] lg:h-[52vh] lg:min-h-[350px] lg:max-h-[540px]' : 'h-[270px] sm:h-[320px] lg:h-[350px]');
-
-                  return (
-                    <div key={`row-${rIdx}`} className={gridCls}>
-                      {row.items.map(({ item, idx }, cIdx) => {
-                        const caption = textOf(item);
-                        const cat = String(item.category || '').trim();
-
-                        let spanCls = '';
-                        let isWide = false;
-                        if (row.type === 'one') {
-                          isWide = true;
-                        } else if (row.type === 'two') {
-                          isWide = true;
-                        } else if (row.type === 'two-featured') {
-                          const wide = cIdx === row.widePos;
-                          spanCls = wide ? 'lg:col-span-7' : 'lg:col-span-5';
-                          isWide = wide;
-                        } else if (row.type === 'three') {
-                          spanCls = cIdx === 2 ? 'sm:col-span-2 lg:col-span-1' : '';
-                        }
-
-                        return (
-                          <motion.figure
-                            key={item.id || item.image + idx}
-                            initial={reduce ? false : { opacity: 0, y: 18 }}
-                            whileInView={{ opacity: 1, y: 0 }}
-                            viewport={{ once: true, margin: '-30px' }}
-                            transition={{ duration: 0.5, delay: cIdx * 0.06, ease }}
-                            className={`group relative overflow-hidden rounded-2xl sm:rounded-3xl bg-[#B8DEC5] shadow-md hover:shadow-2xl transition-shadow ${spanCls} ${rowHeight}`}
-                          >
-                            <button
-                              type="button"
-                              onClick={() => setLightboxIdx(idx)}
-                              aria-label={`View photo${caption ? `: ${caption}` : ''}`}
-                              className="relative block h-full w-full cursor-zoom-in focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-orange"
-                            >
-                              <Photo
-                                loading={idx < 4 ? 'eager' : 'lazy'}
-                                src={cdn(item.image, isWide ? 1150 : 760)}
-                                alt={altOf(item)}
-                                icon={Camera}
-                                className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-                              />
-
-                              {/* Subtle hover zoom badge */}
-                              <span className="pointer-events-none absolute right-3.5 top-3.5 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white/95 text-brand-green opacity-0 shadow-lg transition-opacity duration-300 group-hover:opacity-100">
-                                <Maximize2 size={15} />
-                              </span>
-
-                              {/* Optional category pill (botanical green with gold text) */}
-                              {cat && (
-                                <span
-                                  style={{ backgroundColor: 'rgba(25, 115, 72, 0.90)' }}
-                                  className="pointer-events-none absolute left-3.5 top-3.5 z-10 rounded-full px-3 py-1 text-[11px] font-bold text-brand-gold shadow-md backdrop-blur-md border border-white/20"
-                                >
-                                  {cat}
-                                </span>
-                              )}
-
-                              {/* Optional description badge (light frosted glass with crisp dark-green text, hugging ONLY the words) */}
-                              {caption && (
-                                <figcaption className="pointer-events-none absolute inset-x-3 bottom-3 z-10 flex justify-start">
-                                  <span
-                                    style={{ backgroundColor: 'rgba(255, 255, 255, 0.86)', color: '#104F31' }}
-                                    className="inline-block max-w-full rounded-xl px-3.5 py-2 text-left text-xs sm:text-sm font-semibold leading-snug shadow-md backdrop-blur-md border border-white/60 line-clamp-3"
-                                  >
-                                    {caption}
-                                  </span>
-                                </figcaption>
-                              )}
-                            </button>
-                          </motion.figure>
-                        );
-                      })}
-                    </div>
-                  );
-                })}
+            ) : visibleItems.length === 1 ? (
+              <div>{renderPhotoCard(visibleItems[0], 0, 1400, true)}</div>
+            ) : visibleItems.length === 2 || visibleItems.length === 4 ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5 items-start">
+                {visibleItems.map((item, idx) => renderPhotoCard(item, idx, 1000))}
               </div>
+            ) : visibleItems.length === 3 ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 items-start">
+                {visibleItems.map((item, idx) => (
+                  <div key={item.id || item.image + idx} className={idx === 2 ? 'sm:col-span-2 lg:col-span-1' : ''}>
+                    {renderPhotoCard(item, idx, 900)}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <>
+                {/* Mobile: 1 column */}
+                <div className="grid grid-cols-1 gap-4 sm:hidden">
+                  {visibleItems.map((item, idx) => renderPhotoCard(item, idx, 760))}
+                </div>
+
+                {/* Tablet: 2 masonry columns */}
+                <div className="hidden sm:grid lg:hidden grid-cols-2 gap-5 items-start">
+                  {cols2.map((col, cIdx) => (
+                    <div key={`tcol-${cIdx}`} className="space-y-5">
+                      {col.map(({ item, idx }) => renderPhotoCard(item, idx, 820))}
+                    </div>
+                  ))}
+                </div>
+
+                {/* Desktop: 3 masonry columns */}
+                <div className="hidden lg:grid grid-cols-3 gap-5 items-start">
+                  {cols3.map((col, cIdx) => (
+                    <div key={`dcol-${cIdx}`} className="space-y-5">
+                      {col.map(({ item, idx }) => renderPhotoCard(item, idx, 860))}
+                    </div>
+                  ))}
+                </div>
+              </>
             )}
 
-            {filtered.length > limit && (
+            {!waitingForReal && filtered.length > limit && (
               <div className="mt-10 text-center">
                 <button
                   onClick={() => setLimit((l) => l + 18)}

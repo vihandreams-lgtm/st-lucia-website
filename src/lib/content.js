@@ -15,6 +15,18 @@ export function deepMerge(base, over) {
 }
 const readCache = (k) => { try { return JSON.parse(localStorage.getItem(`sl:${k}`)); } catch { return null; } };
 const writeCache = (k, v) => { try { localStorage.setItem(`sl:${k}`, JSON.stringify(v)); } catch { /* storage full or blocked */ } };
+const clearCache = (k) => { try { localStorage.removeItem(`sl:${k}`); } catch { /* ignore */ } };
+
+const serialize = (val) => {
+  if (val && typeof val.toDate === 'function') return val.toDate().toISOString();
+  if (Array.isArray(val)) return val.map(serialize);
+  if (val && typeof val === 'object') {
+    const out = {};
+    Object.keys(val).forEach((k) => { out[k] = serialize(val[k]); });
+    return out;
+  }
+  return val;
+};
 
 async function firestore() {
   const [mod, fs] = await Promise.all([import('../firebase'), import('firebase/firestore')]);
@@ -24,7 +36,13 @@ async function firestore() {
 
 // ---- a list of items ----
 export function useContent(name, fallback = []) {
-  const [state, setState] = useState({ items: fallback, loading: true, fromSample: true });
+  const [state, setState] = useState(() => {
+    const cached = readCache(`list:${name}`);
+    if (Array.isArray(cached) && cached.length > 0) {
+      return { items: cached, loading: false, fromSample: false };
+    }
+    return { items: fallback, loading: true, fromSample: true };
+  });
   useEffect(() => {
     let dead = false, off = () => {};
     (async () => {
@@ -33,8 +51,13 @@ export function useContent(name, fallback = []) {
         off = fs.onSnapshot(fs.collection(db, name), (snap) => {
           if (dead) return;
           const items = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-          if (items.length === 0 && SHOW_SAMPLES_WHEN_EMPTY) setState({ items: fallback, loading: false, fromSample: true });
-          else setState({ items, loading: false, fromSample: false });
+          if (items.length === 0 && SHOW_SAMPLES_WHEN_EMPTY) {
+            clearCache(`list:${name}`);
+            setState({ items: fallback, loading: false, fromSample: true });
+          } else {
+            writeCache(`list:${name}`, serialize(items));
+            setState({ items, loading: false, fromSample: false });
+          }
         }, () => !dead && setState((s) => ({ ...s, loading: false })));
       } catch (err) {
         console.info(`[content] showing sample "${name}" content:`, err.message);
