@@ -20,6 +20,14 @@ const css = `
 @media (prefers-reduced-motion:reduce){.sl-dots{animation:none}}
 `;
 
+function TikTokIcon({ className = 'w-5 h-5' }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden="true">
+      <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z" />
+    </svg>
+  );
+}
+
 const LIGHT_GREEN = '#D4ECDC';
 const img = (id, w = 960) => cdn(`https://images.unsplash.com/${id}?q=80&w=${w}&auto=format&fit=crop`, w);
 const ease = [0.22, 1, 0.36, 1];
@@ -344,7 +352,7 @@ export default function Gallery() {
                   {visibleItems.map((item, idx) => renderCard(item, idx, { imgWidth: 760 }))}
                 </div>
 
-                {/* Tablet: Justified 2-item rows (flat bottom, zero cropping, zero gaps) */}
+                {/* Tablet: Justified 2-item rows */}
                 <div className="hidden sm:block lg:hidden space-y-4">
                   {tabletRows.map((row, rIdx) => (
                     <div key={`trow-${rIdx}`} className="flex items-stretch gap-4">
@@ -353,7 +361,7 @@ export default function Gallery() {
                   ))}
                 </div>
 
-                {/* Desktop: Justified 2-3 item rows (flat bottom, zero cropping, zero gaps) */}
+                {/* Desktop: Justified 2-3 item rows */}
                 <div className="hidden lg:block space-y-5">
                   {desktopRows.map((row, rIdx) => (
                     <div key={`drow-${rIdx}`} className="flex items-stretch gap-5">
@@ -375,8 +383,32 @@ export default function Gallery() {
               </div>
             )}
 
+            {/* TIKTOK VIDEO SPOTLIGHT */}
+            {site.tiktokUrl && (
+              <div className="mt-12 rounded-3xl bg-[#142119] text-white p-6 sm:p-7 shadow-xl border border-brand-green/30 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+                <div className="flex items-center gap-4 min-w-0">
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-brand-orange text-white shadow-md">
+                    <TikTokIcon className="w-6 h-6" />
+                  </span>
+                  <div className="min-w-0">
+                    <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-brand-gold block">Official TikTok</span>
+                    <h3 className="disp text-xl sm:text-2xl font-semibold text-white truncate">{site.tiktokHandle}</h3>
+                    <p className="text-sm text-emerald-100/85">Watch more videos of classroom life, sports & celebrations on TikTok.</p>
+                  </div>
+                </div>
+                <a
+                  href={site.tiktokUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-white hover:bg-brand-orange text-[#142119] hover:text-white px-6 py-3 text-sm font-bold shadow-md transition-colors"
+                >
+                  <TikTokIcon className="w-4 h-4" /> Follow on TikTok <ArrowRight size={15} />
+                </a>
+              </div>
+            )}
+
             {/* CLEAN COMPACT CTA CARD WITH BOTH PHONE NUMBERS */}
-            <div className="mt-14 rounded-3xl bg-brand-green text-white p-7 sm:p-10 shadow-xl flex flex-col lg:flex-row items-center justify-between gap-6 text-center lg:text-left relative overflow-hidden">
+            <div className="mt-8 rounded-3xl bg-brand-green text-white p-7 sm:p-10 shadow-xl flex flex-col lg:flex-row items-center justify-between gap-6 text-center lg:text-left relative overflow-hidden">
               <div className="sl-dots pointer-events-none absolute inset-0 opacity-[0.12]" aria-hidden="true" />
               <div className="relative">
                 <h2 className="disp text-2xl sm:text-3xl font-semibold">Visit {site.fullName} in Wabigalo, Mityana</h2>

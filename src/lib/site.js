@@ -14,6 +14,7 @@ export const siteDefaults = {
   secondaryPhone: '0703 536 925',
   whatsapp: '0772 395 977',
   email: 'stlucia.lc17@gmail.com',
+  tiktok: 'https://www.tiktok.com/@st.lucialearningcentre',
   address: "Wabigalo, Mityana (Magala 'A' Cell, Ttamu Division)",
   poBox: 'P.O. Box Mityana, Uganda',
   mapQuery: 'St. Lucia Learning Centre, Wabigalo, Mityana, Uganda',
@@ -37,13 +38,29 @@ export const intl = (p) => {
   return d.length === 9 ? `256${d}` : d;
 };
 
+const normalizeTiktok = (val) => {
+  const s = String(val || '').trim();
+  if (!s) return '';
+  if (s.startsWith('http://') || s.startsWith('https://')) return s;
+  const handle = s.startsWith('@') ? s : `@${s}`;
+  return `https://www.tiktok.com/${handle}`;
+};
+
+const tiktokHandleOf = (url) => {
+  const m = String(url || '').match(/@[A-Za-z0-9._-]+/);
+  return m ? m[0] : '@st.lucialearningcentre';
+};
+
 export function useSiteInfo() {
   const s = useSite(siteDefaults);
+  const tiktokUrl = normalizeTiktok(s.tiktok);
   return {
     ...s,
     phoneTel: digits(s.phone),
     secondaryPhoneTel: digits(s.secondaryPhone),
     waNumber: intl(s.whatsapp || s.phone),
+    tiktokUrl,
+    tiktokHandle: tiktokHandleOf(tiktokUrl),
     logoUrl: s.logo || '/logo.jpg',
     fullName: [s.schoolName, s.schoolType].filter(Boolean).join(' '),
   };

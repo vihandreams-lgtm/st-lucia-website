@@ -77,7 +77,7 @@ export default function SiteSettings() {
     setMsg(null);
     if (!validate()) { setMsg({ ok: false, text: 'Please fix the highlighted fields.' }); return; }
     const clean = { ...f };
-    ['schoolName', 'schoolType', 'motto', 'curriculum', 'sectionsBadge', 'phone', 'secondaryPhone', 'whatsapp', 'email', 'address', 'poBox', 'mapQuery', 'directorName', 'headteacherName', 'unebCentre', 'nurseryReg', 'primaryReg', 'foundedYear'].forEach((k) => { clean[k] = String(clean[k] || '').trim(); });
+    ['schoolName', 'schoolType', 'motto', 'curriculum', 'sectionsBadge', 'phone', 'secondaryPhone', 'whatsapp', 'email', 'tiktok', 'address', 'poBox', 'mapQuery', 'directorName', 'headteacherName', 'unebCentre', 'nurseryReg', 'primaryReg', 'foundedYear'].forEach((k) => { clean[k] = String(clean[k] || '').trim(); });
     setBusy(true);
     try {
       await setDoc(doc(db, 'settings', 'site'), { ...clean, updatedAt: serverTimestamp() });
@@ -93,7 +93,7 @@ export default function SiteSettings() {
     <form onSubmit={save} noValidate className="space-y-6 min-w-0">
       <div>
         <h1 className="disp text-3xl font-semibold text-[#142119]">School details</h1>
-        <p className="mt-1 max-w-xl text-sm text-[#4A5D52]">Your school’s identity, UNEB & MoES numbers, motto, logo, contacts and office hours.</p>
+        <p className="mt-1 max-w-xl text-sm text-[#4A5D52]">Your school’s identity, UNEB & MoES numbers, motto, logo, contacts, social media, and office hours.</p>
       </div>
 
       <div className="grid gap-6 min-w-0">
@@ -116,7 +116,7 @@ export default function SiteSettings() {
           <PhotoUploader compact label="School logo (optional — leave empty to use built-in logo)" value={f.logo || ''} onChange={(x) => set('logo', x)} aspect="1/1" />
         </Card>
 
-        <Card num="02" title="Leadership, phone & email">
+        <Card num="02" title="Leadership, phone, email & social">
           <div className="grid gap-4 sm:gap-5 sm:grid-cols-2 min-w-0">
             <Field id="directorName" label="Director’s name" error={errors.directorName}><input id="directorName" className={inp} value={f.directorName || ''} maxLength={60} onChange={(e) => set('directorName', e.target.value)} /></Field>
             <Field id="headteacherName" label="Headteacher’s name"><input id="headteacherName" className={inp} value={f.headteacherName || ''} maxLength={60} onChange={(e) => set('headteacherName', e.target.value)} /></Field>
@@ -126,7 +126,10 @@ export default function SiteSettings() {
             <Field id="secondaryPhone" label="Second phone"><input id="secondaryPhone" className={inp} value={f.secondaryPhone || ''} onChange={(e) => set('secondaryPhone', e.target.value)} inputMode="tel" /></Field>
             <Field id="whatsapp" label="WhatsApp number" error={errors.whatsapp} help={intl(f.whatsapp) ? `+${intl(f.whatsapp)}` : ''}><input id="whatsapp" className={inp} value={f.whatsapp || ''} onChange={(e) => set('whatsapp', e.target.value)} inputMode="tel" /></Field>
           </div>
-          <Field id="email" label="Email address" error={errors.email}><input id="email" type="email" className={inp} value={f.email || ''} onChange={(e) => set('email', e.target.value)} /></Field>
+          <div className="grid gap-4 sm:gap-5 sm:grid-cols-2 min-w-0">
+            <Field id="email" label="Email address" error={errors.email}><input id="email" type="email" className={inp} value={f.email || ''} onChange={(e) => set('email', e.target.value)} /></Field>
+            <Field id="tiktok" label="TikTok link or @handle (optional)" help="e.g. https://www.tiktok.com/@st.lucialearningcentre"><input id="tiktok" className={inp} value={f.tiktok || ''} maxLength={140} onChange={(e) => set('tiktok', e.target.value)} /></Field>
+          </div>
         </Card>
 
         <Card num="03" title="Where to find the school">
