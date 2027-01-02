@@ -43,6 +43,7 @@ export function useContent(name, fallback = []) {
     }
     return { items: fallback, loading: true, fromSample: true };
   });
+
   useEffect(() => {
     let dead = false, off = () => {};
     (async () => {

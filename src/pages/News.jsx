@@ -73,11 +73,11 @@ function downloadIcs(e, fallbackLocation, schoolName) {
 }
 
 const calStyle = {
-  open: 'bg-brand-mint text-brand-green',
-  close: 'bg-stone-200 text-brand-ink',
-  break: 'bg-brand-gold/35 text-brand-ink',
-  exam: 'bg-brand-peach text-brand-orange',
-  holiday: 'bg-brand-peach text-brand-orange',
+  open: 'bg-[#D6E7DC] text-brand-green font-bold',
+  close: 'bg-stone-200 text-brand-ink font-bold',
+  break: 'bg-brand-gold/30 text-brand-ink font-bold',
+  exam: 'bg-brand-peach text-brand-orange font-bold',
+  holiday: 'bg-brand-peach text-brand-orange font-bold',
 };
 const calLabel = { open: 'Opens', close: 'Closes', break: 'Break', exam: 'Exams', holiday: 'Holiday' };
 
@@ -159,7 +159,7 @@ export default function News() {
 
   const leadNews = allNews.find((n) => n.featured) || allNews[0];
   const restNews = leadNews ? allNews.filter((n) => n !== leadNews) : [];
-  const displayedRest = tab === 'all' ? restNews.slice(0, 3) : restNews.slice(0, storyLimit);
+  const displayedRest = tab === 'all' ? restNews : restNews.slice(0, storyLimit);
 
   useEffect(() => {
     if (!story) return undefined;
@@ -184,12 +184,21 @@ export default function News() {
   const showEvents = tab === 'all' || tab === 'events';
   const showCalendar = tab === 'all' || tab === 'calendar';
 
+  // Dynamic grid column class based on how many cards need to be displayed so NO gap exists
+  const restGridClass = useMemo(() => {
+    const count = displayedRest.length;
+    if (count === 1) return 'grid grid-cols-1';
+    if (count === 2 || count === 4) return 'grid grid-cols-1 sm:grid-cols-2 gap-6';
+    return 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6';
+  }, [displayedRest.length]);
+
   return (
     <MotionConfig reducedMotion="user">
       <style>{css}</style>
       <motion.div style={{ scaleX: bar }} className="fixed top-0 inset-x-0 h-[3px] origin-left bg-brand-orange z-[60]" aria-hidden="true" />
 
-      <div className="sl bg-brand-cream text-brand-ink min-h-screen overflow-x-clip">
+      {/* Fresh, softer anti-glare canvas (#E7F3EB) instead of harsh stark white */}
+      <div className="sl bg-[#E7F3EB] text-brand-ink min-h-screen overflow-x-clip">
 
         {/* 1. CLEAN UNCLUTTERED HEADER */}
         <section className="relative bg-brand-green text-white pt-[calc(var(--nav-h,96px)+1.75rem)] pb-10 sm:pb-12 overflow-hidden">
@@ -211,7 +220,7 @@ export default function News() {
             </div>
 
             {nextEvent && (
-              <div className="shrink-0 rounded-2xl border border-white/25 bg-[#0B2E1D]/65 px-5 py-4 backdrop-blur-md max-w-sm">
+              <div className="shrink-0 rounded-2xl border border-white/25 bg-[#0B2E1D]/75 px-5 py-4 backdrop-blur-md max-w-sm">
                 <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-brand-gold">
                   <span className="h-2 w-2 rounded-full bg-brand-orange animate-pulse" /> Next on the calendar
                 </span>
@@ -232,7 +241,7 @@ export default function News() {
         </section>
 
         {/* 2. STICKY FILTER TABS + SEARCH */}
-        <div className="sticky top-[var(--nav-h,80px)] z-40 border-b border-brand-green/10 bg-brand-cream/95 backdrop-blur-md shadow-xs">
+        <div className="sticky top-[var(--nav-h,80px)] z-40 border-b border-brand-green/15 bg-[#E7F3EB]/95 backdrop-blur-md shadow-xs">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col md:flex-row md:items-center justify-between gap-3">
             <div role="tablist" aria-label="Filter updates" className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {navTabs.map(([k, lbl]) => {
@@ -244,7 +253,7 @@ export default function News() {
                     aria-selected={active}
                     onClick={() => { setTab(k); setStoryLimit(6); }}
                     className={`relative shrink-0 rounded-full px-4 py-2 text-xs sm:text-sm font-bold transition-colors focus:outline-none ${
-                      active ? 'text-white' : 'text-brand-ink bg-white/80 border border-brand-green/10 hover:border-brand-green/30'
+                      active ? 'text-white' : 'text-brand-ink bg-[#F8FAF8] border border-brand-green/20 hover:border-brand-green'
                     }`}
                   >
                     {active && <motion.span layoutId="newstab" transition={{ type: 'spring', bounce: 0.2, duration: 0.45 }} className="absolute inset-0 rounded-full bg-brand-green" />}
@@ -261,22 +270,22 @@ export default function News() {
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 placeholder="Search stories, dates..."
-                className="w-full rounded-full border border-brand-green/15 bg-white py-2 pl-9 pr-4 text-sm outline-none focus:border-brand-orange"
+                className="w-full rounded-full border border-brand-green/25 bg-[#F8FAF8] py-2 pl-9 pr-4 text-sm outline-none focus:border-brand-orange"
               />
             </label>
           </div>
         </div>
 
         {usingSample && (
-          <p className="bg-brand-mint border-b border-brand-green/10 px-4 py-2 text-center text-xs font-semibold text-brand-green">
+          <p className="bg-[#D6E7DC] border-b border-brand-green/15 px-4 py-2 text-center text-xs font-semibold text-brand-green">
             Showing sample updates until live notices, events, and stories are published in Admin Studio.
           </p>
         )}
 
-        {/* 3. SPACIOUS CONTENT WORKSPACE */}
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-14 space-y-14">
+        {/* 3. WIDE ZERO-GAP WORKSPACE */}
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-14 space-y-12">
 
-          {/* A. CLEAN HORIZONTAL NOTICE STRIP (No crooked rotated cards) */}
+          {/* A. NOTICES */}
           {showNotices && notices.length > 0 && (
             <section aria-label="Office notices">
               <div className="flex items-center justify-between gap-4 mb-4">
@@ -297,11 +306,11 @@ export default function News() {
                     className={`rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs ${
                       n.urgent
                         ? 'bg-brand-orange text-white'
-                        : 'bg-white border border-brand-green/15 border-l-4 border-l-brand-green'
+                        : 'bg-[#F8FAF8] border border-brand-green/20 border-l-4 border-l-brand-green'
                     }`}
                   >
                     <div className="flex items-start gap-3 min-w-0">
-                      <span className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${n.urgent ? 'bg-white/20 text-brand-gold' : 'bg-brand-mint text-brand-green'}`}>
+                      <span className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${n.urgent ? 'bg-white/20 text-brand-gold' : 'bg-[#D6E7DC] text-brand-green'}`}>
                         {n.urgent ? <Bell size={14} /> : <Pin size={14} />}
                       </span>
                       <div className="min-w-0">
@@ -320,7 +329,7 @@ export default function News() {
             </section>
           )}
 
-          {/* B. CLEAN STORIES SECTION */}
+          {/* B. STORIES (Zero Empty Gaps + Beautifully Structured Lead Card) */}
           {showNews && (
             <section aria-label="School news stories">
               <div className="flex items-center justify-between gap-4 mb-6">
@@ -328,7 +337,7 @@ export default function News() {
                   <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-brand-orange block">Latest from St. Lucia</span>
                   <h2 className="disp text-2xl sm:text-3xl font-semibold text-brand-green">Stories & Highlights</h2>
                 </div>
-                {tab === 'all' && restNews.length > 3 && (
+                {tab === 'all' && restNews.length > 2 && (
                   <button onClick={() => setTab('news')} className="text-xs sm:text-sm font-bold text-brand-orange hover:underline shrink-0">
                     All {allNews.length} stories →
                   </button>
@@ -336,54 +345,61 @@ export default function News() {
               </div>
 
               {allNews.length === 0 ? (
-                <div className="rounded-3xl border border-dashed border-brand-green/25 bg-white/70 py-14 text-center px-6">
+                <div className="rounded-3xl border border-dashed border-brand-green/25 bg-[#F8FAF8] py-14 text-center px-6">
                   <Newspaper className="mx-auto h-9 w-9 text-brand-green/60" />
                   <p className="mt-3 text-base text-brand-muted">No stories match your search right now.</p>
                 </div>
               ) : (
                 <div className="space-y-6">
-                  {/* Lead Story */}
+                  {/* Lead Story: Clean horizontal card with NO empty white void */}
                   {leadNews && (
-                    <article className="group grid lg:grid-cols-12 rounded-3xl overflow-hidden bg-white border border-brand-green/10 shadow-md hover:shadow-xl transition-shadow">
+                    <article className="group grid lg:grid-cols-12 rounded-3xl overflow-hidden bg-[#F8FAF8] border border-brand-green/20 shadow-md hover:shadow-xl transition-shadow">
                       <button
                         type="button"
                         onClick={() => setStory(leadNews)}
                         aria-label={`Read: ${leadNews.title}`}
-                        className="lg:col-span-6 relative h-60 sm:h-72 lg:h-full lg:min-h-[320px] overflow-hidden bg-brand-mint text-left focus:outline-none"
+                        className="lg:col-span-6 relative h-64 sm:h-80 lg:h-full lg:min-h-[320px] overflow-hidden bg-brand-darkGreen text-left focus:outline-none"
                       >
                         <Photo src={cdn(leadNews.image, 960)} alt={leadNews.imageAlt || leadNews.title} className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
                       </button>
-                      <div className="lg:col-span-6 p-6 sm:p-9 flex flex-col justify-center">
-                        <div className="flex flex-wrap items-center gap-2.5 text-xs font-bold uppercase tracking-wider">
-                          <span className="rounded-full bg-brand-gold text-brand-ink px-3 py-0.5">{leadNews.featured ? 'Featured' : 'Latest'}</span>
-                          {leadNews.category && <span className="text-brand-orange">{leadNews.category}</span>}
-                          <span className="text-brand-muted font-medium">{longDate(leadNews.d)}</span>
+                      <div className="lg:col-span-6 p-6 sm:p-8 lg:p-9 flex flex-col justify-between">
+                        <div>
+                          <div className="flex flex-wrap items-center gap-2.5 text-xs font-bold uppercase tracking-wider mb-2">
+                            <span className="rounded-full bg-brand-gold text-brand-ink px-3 py-0.5">{leadNews.featured ? 'Featured' : 'Latest'}</span>
+                            {leadNews.category && <span className="text-brand-orange">{leadNews.category}</span>}
+                            <span className="text-brand-muted font-medium">{longDate(leadNews.d)}</span>
+                          </div>
+                          <h3 className="disp sl-c3 mt-2 text-2xl sm:text-3xl font-semibold text-brand-green leading-snug">
+                            <button type="button" onClick={() => setStory(leadNews)} className="text-left hover:text-brand-orange transition-colors focus:outline-none">
+                              {leadNews.title}
+                            </button>
+                          </h3>
+                          <p className="sl-c3 mt-3 text-sm sm:text-base text-brand-muted leading-relaxed">
+                            {summaryOf(leadNews)}
+                          </p>
                         </div>
-                        <h3 className="disp sl-c3 mt-3 text-2xl sm:text-3xl font-semibold text-brand-green leading-snug">
-                          <button type="button" onClick={() => setStory(leadNews)} className="text-left hover:text-brand-orange transition-colors focus:outline-none">
-                            {leadNews.title}
+                        <div className="mt-6 pt-4 border-t border-brand-green/10 flex items-center justify-between">
+                          <button onClick={() => setStory(leadNews)} className="inline-flex items-center gap-2 rounded-full bg-brand-green hover:bg-brand-darkGreen px-6 py-2.5 text-sm font-bold text-white shadow-sm transition-colors">
+                            Read story <ArrowRight size={15} />
                           </button>
-                        </h3>
-                        <p className="sl-c3 mt-3 text-sm sm:text-base text-brand-muted leading-relaxed">{summaryOf(leadNews)}</p>
-                        <button onClick={() => setStory(leadNews)} className="mt-6 inline-flex items-center gap-2 self-start rounded-full bg-brand-green hover:bg-brand-darkGreen px-6 py-2.5 text-sm font-bold text-white shadow-sm transition-colors">
-                          Read story <ArrowRight size={15} />
-                        </button>
+                          <span className="text-xs text-brand-muted font-semibold">St. Lucia News</span>
+                        </div>
                       </div>
                     </article>
                   )}
 
-                  {/* Uniform 3-col Story Cards */}
+                  {/* Rest of Stories: Responsive Zero-Gap Auto-Packing */}
                   {displayedRest.length > 0 && (
-                    <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <div className={restGridClass}>
                       {displayedRest.map((n, i) => (
-                        <article key={n.id || n.title + i} className="group flex flex-col overflow-hidden rounded-3xl bg-white border border-brand-green/10 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all">
+                        <article key={n.id || n.title + i} className="group flex flex-col overflow-hidden rounded-3xl bg-[#F8FAF8] border border-brand-green/20 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all">
                           <button
                             type="button"
                             onClick={() => setStory(n)}
                             aria-label={`Read: ${n.title}`}
-                            className="relative aspect-[16/10] overflow-hidden bg-brand-mint text-left focus:outline-none"
+                            className="relative aspect-[16/10] overflow-hidden bg-brand-darkGreen text-left focus:outline-none"
                           >
-                            <Photo src={cdn(n.image, 640)} alt={n.imageAlt || n.title} className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
+                            <Photo src={cdn(n.image, 750)} alt={n.imageAlt || n.title} className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
                           </button>
                           <div className="flex flex-1 flex-col justify-between p-6">
                             <div>
@@ -399,7 +415,7 @@ export default function News() {
                               </h3>
                               <p className="sl-c3 mt-2 text-sm text-brand-muted leading-relaxed">{summaryOf(n)}</p>
                             </div>
-                            <button onClick={() => setStory(n)} className="mt-4 inline-flex items-center gap-1.5 self-start text-sm font-bold text-brand-orange hover:gap-2.5 transition-all">
+                            <button onClick={() => setStory(n)} className="mt-5 inline-flex items-center gap-1.5 self-start text-sm font-bold text-brand-orange hover:gap-2.5 transition-all">
                               Read story <ArrowRight size={14} />
                             </button>
                           </div>
@@ -410,7 +426,7 @@ export default function News() {
 
                   {tab === 'news' && restNews.length > storyLimit && (
                     <div className="pt-2 text-center">
-                      <button onClick={() => setStoryLimit((l) => l + 6)} className="rounded-full border border-brand-green/25 bg-white px-7 py-3 text-sm font-bold text-brand-green hover:bg-brand-green hover:text-white transition-colors">
+                      <button onClick={() => setStoryLimit((l) => l + 6)} className="rounded-full border border-brand-green/25 bg-[#F8FAF8] px-7 py-3 text-sm font-bold text-brand-green hover:bg-brand-green hover:text-white transition-colors">
                         Load more stories
                       </button>
                     </div>
@@ -420,136 +436,137 @@ export default function News() {
             </section>
           )}
 
-          {/* C. CLEAN SIDE-BY-SIDE EVENTS + TERM CALENDAR (No complex monthly grid or zigzag!) */}
-          {(showEvents || showCalendar) && (
-            <section className={`grid gap-8 items-start ${showEvents && showCalendar ? 'lg:grid-cols-12' : ''}`}>
-
-              {/* Upcoming Events */}
-              {showEvents && (
-                <div className={showCalendar ? 'lg:col-span-7' : ''}>
-                  <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
-                    <div>
-                      <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-brand-orange block">Parents’ Schedule</span>
-                      <h2 className="disp text-2xl sm:text-3xl font-semibold text-brand-green">Upcoming Events</h2>
-                    </div>
-                    {pastEvents.length > 0 && (
-                      <button
-                        role="switch"
-                        aria-checked={showPast}
-                        onClick={() => setShowPast((v) => !v)}
-                        className="inline-flex items-center gap-2.5 text-xs sm:text-sm font-semibold text-brand-muted hover:text-brand-ink"
-                      >
-                        <span className={`relative h-5 w-9 rounded-full transition-colors ${showPast ? 'bg-brand-green' : 'bg-stone-300'}`}>
-                          <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${showPast ? 'left-[18px]' : 'left-0.5'}`} />
-                        </span>
-                        Show past
-                      </button>
-                    )}
-                  </div>
-
-                  {shownEvents.length === 0 ? (
-                    <div className="rounded-3xl border border-dashed border-brand-green/25 bg-white/70 py-12 text-center px-6 text-sm text-brand-muted">
-                      No upcoming events match right now.
-                    </div>
-                  ) : (
-                    <div className="space-y-3">
-                      {shownEvents.map((e, i) => {
-                        const isOld = (e.e || e.s).getTime() < now;
-                        return (
-                          <article
-                            key={e.id || e.title + i}
-                            className={`rounded-2xl bg-white border border-brand-green/10 p-4 sm:p-5 flex items-start sm:items-center gap-4 shadow-xs hover:border-brand-orange/40 transition-colors ${isOld ? 'opacity-60' : ''}`}
-                          >
-                            <div className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-2xl bg-brand-mint text-brand-green">
-                              <span className="text-[10px] font-bold uppercase tracking-wider text-brand-orange">{fmt(e.s, { month: 'short' })}</span>
-                              <span className="disp text-2xl font-bold leading-none tabular-nums">{fmt(e.s, { day: 'numeric' })}</span>
-                            </div>
-
-                            <div className="min-w-0 flex-1">
-                              <div className="flex flex-wrap items-center gap-2">
-                                <h3 className="disp text-base sm:text-lg font-semibold text-brand-ink leading-snug">{e.title}</h3>
-                                {e.category && <span className="rounded-full bg-brand-peach px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-brand-orange">{e.category}</span>}
-                              </div>
-                              <p className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-brand-muted">
-                                <span className="flex items-center gap-1"><Clock size={12} className="text-brand-orange" /> {fmt(e.s, { weekday: 'short' })}, {timeRange(e.s, e.e)}</span>
-                                {e.location && <span className="flex items-center gap-1"><MapPin size={12} className="text-brand-orange shrink-0" /> {e.location}</span>}
-                              </p>
-                              {e.description && <p className="mt-1.5 text-xs sm:text-sm text-brand-muted line-clamp-2">{e.description}</p>}
-                            </div>
-
-                            {!isOld && (
-                              <button
-                                onClick={() => downloadIcs(e, site.address, site.fullName)}
-                                aria-label={`Add ${e.title} to calendar`}
-                                title="Save to calendar"
-                                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-cream hover:bg-brand-orange text-brand-green hover:text-white transition-colors"
-                              >
-                                <CalendarPlus size={17} />
-                              </button>
-                            )}
-                          </article>
-                        );
-                      })}
-                    </div>
-                  )}
+          {/* C. UPCOMING EVENTS (Self-Contained Full-Width Grid: Zero Gap) */}
+          {showEvents && (
+            <section aria-label="Upcoming events">
+              <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+                <div>
+                  <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-brand-orange block">Parents’ Schedule</span>
+                  <h2 className="disp text-2xl sm:text-3xl font-semibold text-brand-green">Upcoming Events</h2>
                 </div>
-              )}
+                {pastEvents.length > 0 && (
+                  <button
+                    role="switch"
+                    aria-checked={showPast}
+                    onClick={() => setShowPast((v) => !v)}
+                    className="inline-flex items-center gap-2.5 text-xs sm:text-sm font-semibold text-brand-muted hover:text-brand-ink"
+                  >
+                    <span className={`relative h-5 w-9 rounded-full transition-colors ${showPast ? 'bg-brand-green' : 'bg-stone-300'}`}>
+                      <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${showPast ? 'left-[18px]' : 'left-0.5'}`} />
+                    </span>
+                    Show past events
+                  </button>
+                )}
+              </div>
 
-              {/* Clean Vertical Term Calendar */}
-              {showCalendar && (
-                <div className={showEvents ? 'lg:col-span-5' : ''}>
-                  <div className="mb-5">
-                    <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-brand-orange block">Academic Year</span>
-                    <h2 className="disp text-2xl sm:text-3xl font-semibold text-brand-green">Term Dates</h2>
-                  </div>
-
-                  <div className="rounded-3xl bg-white border border-brand-green/15 p-6 shadow-sm">
-                    {calendar.length > 1 && (
-                      <div className="pb-5 mb-5 border-b border-brand-green/10">
-                        <div className="flex items-center justify-between text-xs font-bold text-brand-green mb-2">
-                          <span>Term Progress</span>
-                          <span className="text-brand-orange tabular-nums">{termPct}% complete</span>
+              {shownEvents.length === 0 ? (
+                <div className="rounded-3xl border border-dashed border-brand-green/25 bg-[#F8FAF8] py-12 text-center px-6 text-sm text-brand-muted">
+                  No upcoming events scheduled right now. Check back soon.
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
+                  {shownEvents.map((e, i) => {
+                    const isOld = (e.e || e.s).getTime() < now;
+                    return (
+                      <article
+                        key={e.id || e.title + i}
+                        className={`rounded-2xl bg-[#F8FAF8] border border-brand-green/20 p-4 sm:p-5 flex items-start sm:items-center gap-4 shadow-xs hover:border-brand-orange transition-colors ${isOld ? 'opacity-60' : ''}`}
+                      >
+                        <div className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-2xl bg-[#D6E7DC] text-brand-green">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-brand-orange">{fmt(e.s, { month: 'short' })}</span>
+                          <span className="disp text-2xl font-bold leading-none tabular-nums">{fmt(e.s, { day: 'numeric' })}</span>
                         </div>
-                        <div className="h-2 w-full rounded-full bg-brand-mint overflow-hidden">
-                          <div style={{ width: `${termPct}%` }} className="h-full rounded-full bg-brand-orange transition-all duration-700" />
-                        </div>
-                      </div>
-                    )}
 
-                    {calendar.length === 0 ? (
-                      <p className="py-8 text-center text-sm text-brand-muted">No term dates added yet.</p>
-                    ) : (
-                      <ol className="space-y-4">
-                        {calendar.map((c, idx) => {
-                          const done = c.d.getTime() < now;
-                          return (
-                            <li key={c.id || idx} className={`flex items-start gap-3.5 ${done ? 'opacity-55' : ''}`}>
-                              <span className={`mt-1.5 h-3 w-3 shrink-0 rounded-full ${done ? 'bg-brand-green' : 'bg-brand-orange ring-4 ring-brand-peach'}`} />
-                              <div className="min-w-0 flex-1 border-b border-brand-green/10 pb-3.5 last:border-b-0 last:pb-0">
-                                <div className="flex flex-wrap items-center justify-between gap-2">
-                                  <span className="text-xs font-semibold text-brand-muted tabular-nums">
-                                    {fmt(c.d, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}
-                                  </span>
-                                  <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${calStyle[c.type] || calStyle.holiday}`}>
-                                    {calLabel[c.type] || 'Date'}
-                                  </span>
-                                </div>
-                                <p className="disp mt-1 text-base font-semibold text-brand-green leading-snug">{c.label}</p>
-                              </div>
-                            </li>
-                          );
-                        })}
-                      </ol>
-                    )}
-                  </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h3 className="disp text-base sm:text-lg font-semibold text-brand-ink leading-snug">{e.title}</h3>
+                            {e.category && <span className="rounded-full bg-brand-peach px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-brand-orange">{e.category}</span>}
+                          </div>
+                          <p className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-brand-muted">
+                            <span className="flex items-center gap-1"><Clock size={12} className="text-brand-orange" /> {fmt(e.s, { weekday: 'short' })}, {timeRange(e.s, e.e)}</span>
+                            {e.location && <span className="flex items-center gap-1"><MapPin size={12} className="text-brand-orange shrink-0" /> {e.location}</span>}
+                          </p>
+                          {e.description && <p className="mt-1.5 text-xs sm:text-sm text-brand-muted line-clamp-2">{e.description}</p>}
+                        </div>
+
+                        {!isOld && (
+                          <button
+                            onClick={() => downloadIcs(e, site.address, site.fullName)}
+                            aria-label={`Add ${e.title} to calendar`}
+                            title="Save to calendar"
+                            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white border border-brand-green/20 hover:bg-brand-orange text-brand-green hover:text-white transition-colors"
+                          >
+                            <CalendarPlus size={17} />
+                          </button>
+                        )}
+                      </article>
+                    );
+                  })}
                 </div>
               )}
             </section>
           )}
+
+          {/* D. ACADEMIC YEAR & TERM CALENDAR (Full-Width Clean Container: Zero Column Mismatch) */}
+          {showCalendar && (
+            <section aria-label="Term calendar dates">
+              <div className="mb-5">
+                <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-brand-orange block">Academic Year Timeline</span>
+                <h2 className="disp text-2xl sm:text-3xl font-semibold text-brand-green">Official Term Dates</h2>
+              </div>
+
+              <div className="rounded-3xl bg-[#F8FAF8] border border-brand-green/20 p-6 sm:p-8 shadow-sm">
+                {calendar.length > 1 && (
+                  <div className="pb-6 mb-6 border-b border-brand-green/15 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                      <span className="text-xs font-bold uppercase tracking-wider text-brand-muted">Current Term Status</span>
+                      <p className="disp text-xl sm:text-2xl font-bold text-brand-green">{termPct}% of term completed</p>
+                    </div>
+                    <div className="w-full sm:w-72">
+                      <div className="h-3 w-full rounded-full bg-[#D6E7DC] overflow-hidden">
+                        <div style={{ width: `${termPct}%` }} className="h-full rounded-full bg-brand-orange transition-all duration-700" />
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {calendar.length === 0 ? (
+                  <p className="py-8 text-center text-sm text-brand-muted">No term dates added yet.</p>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {calendar.map((c, idx) => {
+                      const done = c.d.getTime() < now;
+                      return (
+                        <div
+                          key={c.id || idx}
+                          className={`rounded-2xl p-4 border transition-colors ${
+                            done
+                              ? 'bg-white/60 border-black/10 opacity-60'
+                              : 'bg-white border-brand-green/20 hover:border-brand-orange shadow-xs'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2 mb-2">
+                            <span className="text-xs font-semibold text-brand-muted tabular-nums">
+                              {fmt(c.d, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}
+                            </span>
+                            <span className={`rounded-full px-2.5 py-0.5 text-[10px] uppercase tracking-wider ${calStyle[c.type] || calStyle.holiday}`}>
+                              {calLabel[c.type] || 'Date'}
+                            </span>
+                          </div>
+                          <p className="disp text-base font-semibold text-brand-green leading-snug">{c.label}</p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </section>
+          )}
+
         </div>
 
         {/* 4. CLEAN CLOSING CTA WITH BOTH PHONE NUMBERS */}
-        <section className="relative overflow-hidden bg-brand-green text-white mt-6">
+        <section className="relative overflow-hidden bg-brand-green text-white mt-8">
           <div className="sl-dots pointer-events-none absolute inset-0 opacity-[0.14]" aria-hidden="true" />
           <div className="relative mx-auto flex max-w-6xl flex-col gap-6 px-4 py-14 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
             <div>
@@ -577,7 +594,7 @@ export default function News() {
       <AnimatePresence>
         {story && (
           <motion.div role="dialog" aria-modal="true" aria-label={story.title} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setStory(null)} className="fixed inset-0 z-[70] flex items-start justify-center overflow-y-auto bg-black/80 p-4 backdrop-blur-sm sm:p-8">
-            <motion.article initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 20, opacity: 0 }} transition={{ duration: 0.3, ease }} onClick={(e) => e.stopPropagation()} className="relative my-auto w-full max-w-3xl overflow-hidden rounded-3xl bg-white shadow-2xl">
+            <motion.article initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 20, opacity: 0 }} transition={{ duration: 0.3, ease }} onClick={(e) => e.stopPropagation()} className="relative my-auto w-full max-w-3xl overflow-hidden rounded-3xl bg-[#F8FAF8] shadow-2xl">
               {story.image && <Photo src={cdn(story.image, 1200)} alt={story.imageAlt || story.title} className="h-56 w-full object-cover sm:h-80" />}
               <div className="p-6 sm:p-10">
                 <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand-orange">{[story.category, longDate(story.d)].filter(Boolean).join('  ·  ')}</p>
@@ -589,7 +606,7 @@ export default function News() {
                   <Share2 size={16} /> Share on WhatsApp
                 </a>
               </div>
-              <button aria-label="Close story" onClick={() => setStory(null)} className="absolute right-4 top-4 flex h-11 w-11 items-center justify-center rounded-full bg-white text-brand-green hover:bg-brand-orange hover:text-white shadow-lg transition-colors"><X size={20} /></button>
+              <button aria-label="Close story" onClick={() => setStory(null)} className="absolute right-4 top-4 flex h-11 w-11 items-center justify-center rounded-full bg-white text-brand-green hover:bg-brand-orange hover:text-white shadow-xl transition-colors"><X size={20} /></button>
             </motion.article>
           </motion.div>
         )}

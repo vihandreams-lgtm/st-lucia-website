@@ -133,7 +133,7 @@ const samplePioneers = [
     story: 'One of three top pupils who earned 7 aggregates in 2024 during St. Lucia’s first year as an official UNEB sitting centre.',
     photo: '',
     displayOrder: 1,
-    featured: true,
+    featured: false,
     published: true,
   },
 ];
@@ -271,34 +271,55 @@ export default function Academics() {
     return cPioneers.items.filter((p) => p.published !== false && p.name);
   }, [cPioneers.items]);
 
-  // All distinct cohorts in descending order
   const cohorts = useMemo(() => {
     return Array.from(new Set(pioneersList.map((p) => p.cohort).filter(Boolean))).sort().reverse();
   }, [pioneersList]);
 
-  // Which cohort shows in the 3 top cards (Admin Studio controlled, never mixed years!)
-  const chosenCohort = useMemo(() => {
-    const desired = String(plePage.featuredCohort || '').trim();
-    if (desired && cohorts.includes(desired)) return desired;
-    return cohorts[0] || '2020 Pioneer Class';
-  }, [plePage.featuredCohort, cohorts]);
-
-  // The 3 pupils strictly from that chosen cohort, sorted by your exact Display Order (1, 2, 3...)
-  const featured = useMemo(() => {
-    const list = pioneersList.filter((p) => p.cohort === chosenCohort);
-    return list
+  // Priority 1: Any pupils with `featured === true` (Top 3 Card toggle ON)
+  // Priority 2: If none are explicitly toggled on, use the chosen cohort or the first cohort
+  const explicitlyFeatured = useMemo(() => {
+    return pioneersList
+      .filter((p) => p.featured === true)
       .sort((a, b) => {
         const ordA = Number(a.displayOrder) || 999;
         const ordB = Number(b.displayOrder) || 999;
         if (ordA !== ordB) return ordA - ordB;
-        const feat = (b.featured ? 1 : 0) - (a.featured ? 1 : 0);
-        if (feat !== 0) return feat;
+        return aggNumOf(a.aggregate) - aggNumOf(b.aggregate);
+      });
+  }, [pioneersList]);
+
+  // Determine which cohort name to display in the eyebrow and summary line
+  const displayedCohortName = useMemo(() => {
+    if (explicitlyFeatured.length > 0) {
+      // If the starred pupils are all from the same class, show that class name!
+      const uniqueClasses = Array.from(new Set(explicitlyFeatured.map((p) => p.cohort).filter(Boolean)));
+      if (uniqueClasses.length === 1) return uniqueClasses[0];
+      return uniqueClasses.join(' & ');
+    }
+    const desired = String(plePage.featuredCohort || '').trim();
+    if (desired && cohorts.includes(desired)) return desired;
+    return cohorts[0] || 'Pioneers & Alumni';
+  }, [explicitlyFeatured, plePage.featuredCohort, cohorts]);
+
+  // The 3 pupils shown in the top cards
+  const featured = useMemo(() => {
+    if (explicitlyFeatured.length > 0) {
+      return explicitlyFeatured.slice(0, 3);
+    }
+    // Fallback: top 3 pupils from the chosen cohort
+    const list = pioneersList.filter((p) => p.cohort === displayedCohortName);
+    const pool = list.length > 0 ? list : pioneersList;
+    return [...pool]
+      .sort((a, b) => {
+        const ordA = Number(a.displayOrder) || 999;
+        const ordB = Number(b.displayOrder) || 999;
+        if (ordA !== ordB) return ordA - ordB;
         const agg = aggNumOf(a.aggregate) - aggNumOf(b.aggregate);
         if (agg !== 0) return agg;
         return String(a.name).localeCompare(String(b.name));
       })
       .slice(0, 3);
-  }, [pioneersList, chosenCohort]);
+  }, [explicitlyFeatured, pioneersList, displayedCohortName]);
 
   const [activeIdx, setActiveIdx] = useState(0);
   const [yearInput, setYearInput] = useState('');
@@ -311,7 +332,7 @@ export default function Academics() {
 
   const [pioneersOpen, setPioneersOpen] = useState(false);
   const [pioneerSearch, setPioneerSearch] = useState('');
-  const [pioneerFilter, setPioneerFilter] = useState(() => chosenCohort);
+  const [pioneerFilter, setPioneerFilter] = useState('all');
 
   const safeIdx = years.length ? activeIdx % years.length : 0;
   const activeCohort = years[safeIdx];
@@ -363,7 +384,6 @@ export default function Academics() {
     });
   }, [activeCohort, modalFilter, modalSearch]);
 
-  // Full-list popup sorted strictly by cohort and position
   const modalPioneers = useMemo(() => {
     const q = pioneerSearch.trim().toLowerCase();
     return pioneersList
@@ -393,7 +413,7 @@ export default function Academics() {
 
       <div className="sl bg-brand-peach text-brand-ink overflow-x-clip">
 
-        {/* 1. STORYBOOK HERO (Centered on Laptop/Tablet + Uncropped 16:9 Wide Photo on Phones) */}
+        {/* 1. STORYBOOK HERO */}
         <section onMouseMove={onHeroMove} className="relative bg-brand-darkGreen text-white pt-[var(--nav-h,88px)] md:pt-44 lg:pt-48 pb-14 md:pb-24 lg:pb-28 md:min-h-[80vh] md:flex md:items-center overflow-hidden">
           {heroPhoto && (
             <img
@@ -413,7 +433,6 @@ export default function Academics() {
           />
           <motion.div style={{ background: heroSpot }} className="hidden md:block pointer-events-none absolute inset-0" aria-hidden="true" />
 
-          {/* Mobile: uncropped 16:9 wide photo at top */}
           {heroPhoto && (
             <div className="relative md:hidden w-full aspect-[16/9] overflow-hidden bg-brand-darkGreen">
               <img
@@ -693,7 +712,7 @@ export default function Academics() {
           </div>
         </section>
 
-        {/* 3. PIONEERS: 3 cards strictly from ONE selected cohort (no mixed years!) */}
+        {/* 3. PIONEERS: Shows the exact pupils you starred / ordered */}
         <div className="bg-brand-peach leading-none"><Wave /></div>
         <section
           id="pioneers-story"
@@ -707,7 +726,7 @@ export default function Academics() {
 
             <div className="grid lg:grid-cols-12 gap-8 items-end">
               <motion.div {...inView()} className="lg:col-span-7">
-                <Eyebrow n="02" light>{chosenCohort}</Eyebrow>
+                <Eyebrow n="02" light>{displayedCohortName}</Eyebrow>
                 <h2 className="disp mt-3 text-3xl sm:text-5xl font-semibold text-white leading-tight">
                   {plePage.pioneersHeading || 'Pioneers & Secondary School Placement'}
                 </h2>
@@ -722,7 +741,7 @@ export default function Academics() {
 
             {featured.length === 0 ? (
               <div className="mt-10 rounded-3xl border border-dashed border-white/25 bg-white/10 p-8 text-center text-emerald-100">
-                No pupils found for {chosenCohort}. Select another cohort or add pupils in Admin Studio → Pioneers & Alumni.
+                No pupils found. Star pupils in Admin Studio → Pioneers & Alumni with “Top 3 Card”.
               </div>
             ) : (
               <div className="mt-10 grid gap-5 md:grid-cols-3">
@@ -780,10 +799,10 @@ export default function Academics() {
             {pioneersList.length > 0 && (
               <motion.div {...inView()} className="mt-8 flex flex-col sm:flex-row items-center justify-between gap-4 rounded-3xl border border-white/20 bg-white/10 px-6 py-5 backdrop-blur">
                 <p className="text-sm sm:text-base text-emerald-50/95 text-center sm:text-left">
-                  Showing {chosenCohort} ({featured.length} of {pioneersList.filter((p) => p.cohort === chosenCohort).length || pioneersList.length} pupils)
+                  Showing {displayedCohortName} ({featured.length} featured of {pioneersList.length} total pupils)
                 </p>
                 <button
-                  onClick={() => { setPioneerFilter(chosenCohort); setPioneerSearch(''); setPioneersOpen(true); }}
+                  onClick={() => { setPioneerFilter('all'); setPioneerSearch(''); setPioneersOpen(true); }}
                   className="inline-flex w-full sm:w-auto justify-center items-center gap-2 rounded-full bg-brand-orange hover:bg-brand-darkOrange text-white px-7 py-3.5 text-sm sm:text-base font-bold shadow-lg transition-all hover:-translate-y-0.5"
                 >
                   View full list ({pioneersList.length}) <ArrowUpRight size={17} />
@@ -984,7 +1003,6 @@ export default function Academics() {
               </div>
 
               <div className="space-y-3 border-b border-brand-green/10 bg-brand-peach px-5 sm:px-6 py-4">
-                {/* Cohort Tabs: Strictly selects one cohort at a time */}
                 <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                   <button
                     onClick={() => setPioneerFilter('all')}
